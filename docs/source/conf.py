@@ -14,6 +14,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# build the matplotlib font cache before the notebooks run to avoid
+# matplotlib logging message
+import matplotlib.font_manager  # noqa: F401
 from sphinx.util import logging
 
 logger = logging.getLogger(__name__)
