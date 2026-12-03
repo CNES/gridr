@@ -162,6 +162,7 @@ def stale_steps(
     entry: dict,
     repo_root: Path = REPO_ROOT,
     current_steps: list[str] | None = None,
+    warn: Callable[[str], None] = print,
 ) -> tuple[dict, list[str]]:
     """Find the steps of a script whose figures are out of date or missing.
 
@@ -205,6 +206,7 @@ def stale_steps(
             if f not in digests:
                 digests[f] = file_sha256(repo_root / f)
             if digests[f] != digest:
+                warn(f"File {repo_root / f} : previous digests : {digest} ; new : {digests[f]} ")
                 changed.append(f)
         if changed:
             stale[name] = changed
@@ -340,7 +342,7 @@ def build(
             continue
         if mode == "stale":
             # asking the script catches the steps added since the last run
-            stale, missing = stale_steps(entry, repo_root, list_steps(entry, repo_root))
+            stale, missing = stale_steps(entry, repo_root, list_steps(entry, repo_root), warn=warn)
             if not stale and not missing:
                 continue
             only = None if "*" in missing else sorted({*stale, *missing})
@@ -348,7 +350,7 @@ def build(
             log(f"[figures] {entry['name']}: running {entry['script']} ({what})")
             run_script(entry, only, repo_root)
             continue
-        stale, missing = stale_steps(entry, repo_root)
+        stale, missing = stale_steps(entry, repo_root, warn=warn)
         if not stale and not missing:
             continue
         outdated += 1

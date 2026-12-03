@@ -428,14 +428,17 @@ class GridAntialiasingDiagnostics:
         Estimated transition matrix ``W``.
 
     transition_matrix_estimation : str
-        Estimation mode used.
+        Estimation mode used, or ``"given"`` when ``W`` was given.
 
     affine_residual : float
         Largest distance, in source pixels, between a valid grid node and the
         least-squares affine model. A large value means that one kernel is a
         coarse description of the grid.
 
-    filter : Any
+    kernel_filter : KernelFilter or None
+        Filter built by the moethod, None when no filter is needed
+
+    design_diagnostics : Any
         Diagnostics of the method, for instance
         :class:`~gridr.core.filter.antialiasing.reciprocal_cell.ReciprocalCellDiagnostics`.
     """
@@ -443,7 +446,35 @@ class GridAntialiasingDiagnostics:
     transition_matrix: np.ndarray
     transition_matrix_estimation: str
     affine_residual: float
-    filter: Any
+    kernel_filter: KernelFilter | None
+    design_diagnostics: Any
+
+
+def check_transition_matrix(w: np.ndarray) -> np.ndarray:
+    """
+    Check a transition matrix given by the caller.
+
+    Parameters
+    ----------
+    w : array_like
+        Transition matrix ``W``: its columns are the source displacements for
+        one destination column and one destination row, each written
+        (column, row).
+
+    Returns
+    -------
+    np.ndarray
+        ``W`` as a float64 array of shape (2, 2).
+
+    Raises
+    ------
+    ValueError
+        If ``W`` is not a finite and invertible 2x2 matrix.
+    """
+    w = np.asarray(w, dtype=np.float64)
+    if w.shape != (2, 2) or not np.isfinite(w).all() or abs(np.linalg.det(w)) < 1e-12:
+        raise ValueError("The transition matrix must be a finite, invertible 2x2 array")
+    return w
 
 
 def resolve_antialiasing_filter(
@@ -455,7 +486,7 @@ def resolve_antialiasing_filter(
     grid_mask: np.ndarray | None = None,
     grid_mask_valid_value: int | None = 1,
     grid_nodata: float | None = None,
-    transition_matrix_estimation: str = "longest-distance",
+    transition_matrix_estimation: str | np.ndarray = "least-square-fit",
 ) -> tuple[KernelFilter | None, GridAntialiasingDiagnostics | None]:
     """
     Resolve an antialiasing filter specification on the whole grid.
@@ -491,9 +522,10 @@ def resolve_antialiasing_filter(
         Row coordinate value designating the invalid nodes. Exclusive with
         ``grid_mask``.
 
-    transition_matrix_estimation : {"longest-distance", "least-square-fit"}, optional
-        Estimation of the transition matrix ``W`` (see
-        :func:`estimate_transition_matrix`).
+    transition_matrix_estimation : str or np.ndarray, default "least-square-fit"
+        Estimation of the transition matrix ``W``, ``"least-square-fit"`` or
+        ``"longest-distance"`` (see :func:`estimate_transition_matrix`), or
+        ``W`` itself as a 2x2 array (see :func:`check_transition_matrix`).
 
     Returns
     -------
@@ -508,12 +540,12 @@ def resolve_antialiasing_filter(
         ``AntialiasingFilter``.
 
     ValueError
-        If the estimation mode is unknown, the validity arguments are
-        inconsistent, or the valid nodes do not define ``W``.
+        If the estimation mode is unknown, the given ``W`` is invalid, the
+        validity arguments are inconsistent, or the valid nodes do not define
+        ``W``.
     """
     # TODO: one kernel for the whole grid; a large affine_residual calls for a
     # design per tile.
-    # TODO: not yet called by array_grid_resampling nor by the chains.
     if spec is None:
         return None, None
     if isinstance(spec, KernelFilter):
@@ -530,19 +562,23 @@ def resolve_antialiasing_filter(
         "grid_mask_valid_value": grid_mask_valid_value,
         "grid_nodata": grid_nodata,
     }
-    if transition_matrix_estimation == "least-square-fit":
+    mode = transition_matrix_estimation
+    if not isinstance(mode, str):
+        w = check_transition_matrix(mode)
+        mode = "given"
+        residual = fit_affine_least_squares(grid_row, grid_col, **nodes)[2]
+    elif mode == "least-square-fit":
         w, _, residual = fit_affine_least_squares(grid_row, grid_col, **nodes)
     else:
-        w = estimate_transition_matrix(
-            grid_row, grid_col, mode=transition_matrix_estimation, **nodes
-        )
+        w = estimate_transition_matrix(grid_row, grid_col, mode=mode, **nodes)
         residual = fit_affine_least_squares(grid_row, grid_col, **nodes)[2]
     kf, diag = spec.design(w)
     return kf, GridAntialiasingDiagnostics(
         transition_matrix=w,
-        transition_matrix_estimation=transition_matrix_estimation,
+        transition_matrix_estimation=mode,
         affine_residual=residual,
-        filter=diag,
+        kernel_filter=kf,
+        design_diagnostics=diag,
     )
 
 

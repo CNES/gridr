@@ -42,12 +42,12 @@
    "provenance": {
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -68,12 +68,12 @@
    "provenance": {
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -94,12 +94,12 @@
    "provenance": {
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -126,12 +126,12 @@
    "provenance": {
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -156,12 +156,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -183,12 +183,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -210,12 +210,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -237,12 +237,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -264,12 +264,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -295,12 +295,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -324,12 +324,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -353,12 +353,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -384,12 +384,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -409,12 +409,12 @@
    "provenance": {
     "docs/scripts/aa_figures/prefiltering.py": "f1fc34c72d78146c891ff294d8e6a5df2c237a1bb63e98173113db289d88c00e",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4",
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53",
     "docs/scripts/aa_figures/aliasing.py": "5375918ba498ffb9022c551e8147e03e9dd01fe747243fed7bf103f1a9cd607f"
    },
    "environment": {
@@ -440,12 +440,12 @@
    "provenance": {
     "docs/scripts/aa_figures/options.py": "68c48e9dbafb67212d78b22c33ae2301c36efcda54316f720f2e95335a0bd505",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -468,12 +468,12 @@
    "provenance": {
     "docs/scripts/aa_figures/options.py": "68c48e9dbafb67212d78b22c33ae2301c36efcda54316f720f2e95335a0bd505",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -496,12 +496,12 @@
    "provenance": {
     "docs/scripts/aa_figures/options.py": "68c48e9dbafb67212d78b22c33ae2301c36efcda54316f720f2e95335a0bd505",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -524,12 +524,12 @@
    "provenance": {
     "docs/scripts/aa_figures/options.py": "68c48e9dbafb67212d78b22c33ae2301c36efcda54316f720f2e95335a0bd505",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -552,12 +552,12 @@
    "provenance": {
     "docs/scripts/aa_figures/options.py": "68c48e9dbafb67212d78b22c33ae2301c36efcda54316f720f2e95335a0bd505",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",
@@ -580,12 +580,12 @@
    "provenance": {
     "docs/scripts/aa_figures/estimation.py": "c35b84ccba2c47e31e1de66dbe01794b1e786c99d2f33b8c21050cf656c2cc51",
     "docs/scripts/aa_figures/__init__.py": "71f1d173be4df2932f2c2c02e5d7da494b661f34b346cb6fbd281293eb937495",
-    "docs/scripts/aa_figures/common.py": "56b04efe9d168dddf1017a91d41327ea3570eb668d3105e12adbec015e01926a",
+    "docs/scripts/aa_figures/common.py": "0d5d02838f1d0c0d50bd5672f9e2a6913f827bab407372d399507ffbf2df7829",
     "docs/scripts/aa_figures/plot.py": "63aeddb599608a2dedeab9655d5f0afb87b04703749702094246adadf6bc3813",
     "python/gridr/core/filter/lattice.py": "9f58f8d10224db7c23c70c78ce41b724adc6a7487906bd0a0d408c2901dcad6d",
     "python/gridr/core/filter/antialiasing/__init__.py": "9e01d9b37228be443f647f3bca0b9d87f2d22539ae3999b35fdacca77bbeb140",
     "python/gridr/core/filter/antialiasing/reciprocal_cell.py": "c3f48b1524ab16f556051e31504cf287298381562eed3d604eef3ea0851f1fa0",
-    "python/gridr/core/grid/grid_antialiasing.py": "5bcecda7a2bac2742f1d2e56f43aca9750700acb6d36882e01fe0292c5043cd4"
+    "python/gridr/core/grid/grid_antialiasing.py": "d364a622fa32dd7d0b866b06e09c5accdda48896feda911d55f136c4f0ccdd53"
    },
    "environment": {
     "python": "3.12.3",

@@ -119,7 +119,7 @@ def centered_grid(W, n, n_src=N):
 def resolve(W, **kwargs):
     gr, gc = centered_grid(W, 32)
     kf, diag = resolve_antialiasing_filter(ReciprocalCellFilter(**kwargs), gr, gc)
-    return kf, diag.filter
+    return kf, diag.design_diagnostics
 
 
 def circular_convolve(img, kernel):

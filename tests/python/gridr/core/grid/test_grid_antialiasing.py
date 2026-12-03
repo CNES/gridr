@@ -231,29 +231,47 @@ class TestResolution:
         with pytest.raises(TypeError):
             ga.resolve_antialiasing_filter(np.ones((3, 3)), *affine_grid(np.eye(2)))
 
+    def test_rejects_invalid_matrices(self):
+        """A given W must be a finite and invertible 2x2 matrix."""
+        grid = affine_grid(np.eye(2))
+        for w in (np.eye(3), np.zeros((2, 2)), [[np.nan, 0.0], [0.0, 1.0]]):
+            with pytest.raises(ValueError, match="transition matrix"):
+                ga.resolve_antialiasing_filter(
+                    ReciprocalCellFilter(), *grid, transition_matrix_estimation=w
+                )
+
     def test_zoom_resolves_to_none(self):
         """A zoom needs no filter; the diagnostics are still returned."""
         kf, diag = ga.resolve_antialiasing_filter(
             ReciprocalCellFilter(), *affine_grid(0.5 * np.eye(2))
         )
-        assert kf is None and diag.filter.filter_required is False
+        assert kf is None and diag.kernel_filter is None
+        assert diag.design_diagnostics.filter_required is False
 
-    @pytest.mark.parametrize("mode", ["longest-distance", "least-square-fit"])
-    def test_resolve_calls_design(self, mode):
-        """The resolution estimates W, then calls the design of the specification."""
+    @pytest.mark.parametrize(
+        "estimation, mode",
+        [
+            ("longest-distance", "longest-distance"),
+            ("least-square-fit", "least-square-fit"),
+            (2.0 * rot(30), "given"),
+        ],
+    )
+    def test_resolve_calls_design(self, estimation, mode):
+        """The resolution estimates or takes W, then designs the specification."""
         w = 2.0 * rot(30)
         grid_row, grid_col = affine_grid(w, resolution=(4, 4))
         spec = ReciprocalCellFilter(aliasing_tolerance=0.1)
         kf, diag = ga.resolve_antialiasing_filter(
-            spec, grid_row, grid_col, (4, 4), transition_matrix_estimation=mode
+            spec, grid_row, grid_col, (4, 4), transition_matrix_estimation=estimation
         )
         assert np.allclose(diag.transition_matrix, w)
         assert diag.transition_matrix_estimation == mode
         assert diag.affine_residual < 1e-9
         expected, filter_diag = spec.design(diag.transition_matrix)
         assert np.array_equal(kf.kernel, expected.kernel)
-        assert diag.filter.kernel_size == filter_diag.kernel_size
-        assert diag.filter.response_error == filter_diag.response_error
+        assert diag.kernel_filter is kf
+        assert diag.design_diagnostics.kernel_size == filter_diag.kernel_size
+        assert diag.design_diagnostics.response_error == filter_diag.response_error
 
     @pytest.mark.parametrize("mode", ["longest-distance", "least-square-fit"])
     def test_node_selection_is_passed_through(self, mode):
@@ -281,6 +299,7 @@ class TestResolution:
             expected,
             ga.estimate_transition_matrix(grid_row, grid_col, (2, 2), mode=mode),
         )
+
 
 # TODO: remove in 0.9.0 with the deprecated methods
 class TestDeprecatedWrapper:
