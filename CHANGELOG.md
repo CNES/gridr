@@ -49,6 +49,19 @@
   where the template jumps on its border. `experimental_progressive_gates` relaxes the gate of a facet that folds
   little, so that the template varies continuously with `W` near unit scale.
 
+#### Grid Resampling: Antialiasing in Standalone Mode
+
+*Modules: `core.grid.grid_resampling`, `core.grid.grid_antialiasing`*
+
+- Added the `antialiasing` argument to `array_grid_resampling`. In standalone mode, a specification such as
+  `ReciprocalCellFilter()` is designed on the grid and the source is filtered before the resampling. A `KernelFilter` is
+  applied as is. The source extent is widened by the kernel margins, the invalid areas of the input mask grow by them
+  and the safe window shrinks by them. It raises `ValueError` with `standalone=False`.
+- Added `antialiasing_matrix`, which sets how `W` is obtained: `"least-square-fit"` (default), `"longest-distance"`, or
+  `W` given as a 2x2 array.
+- Added `return_antialiasing_diagnostics`, which also returns the `GridAntialiasingDiagnostics`: `W`, its estimation, the
+  affine residual of the grid, the filter and the diagnostics of the method.
+
 #### Filter: Lattice Functions
 
 *Module: `core.filter.lattice`*
@@ -127,6 +140,9 @@
   and template, kernel synthesis and accuracy, size bound and size search, warnings, and both experimental options.
 - Added tests of `core.grid.grid_antialiasing` (`test_grid_antialiasing.py`): transition matrix estimation in both
   modes, selection of the valid grid nodes, and resolution of a filter on a grid.
+- Added tests of the `antialiasing` argument of `array_grid_resampling` (`test_grid_resampling_antialiasing.py`): same
+  output as a source filtered upstream for several interpolators and boundary conditions, input mask, untrusted border,
+  diagnostics and errors.
 
 #### Documentation
 
@@ -135,7 +151,8 @@
 - Added the theoretical foundations pages on antialiasing (`theoretical_foundations/antialiasing/`), the API pages of
   `core.filter.antialiasing` and the user guide notebook `antialiasing_001_filter_construction.ipynb`: the filter of a
   decimation by 4, the effect of each parameter and the two experimental options.
-
+- Added the user guide notebook `grid_resampling_008_antialiasing.ipynb`: antialiasing in a grid resampling, the
+  diagnostics, the transition matrix, a user kernel and the effect on the output mask.
 
 ### Changed
 
@@ -186,6 +203,9 @@
 - Reworked `grid_resampling_004_masking.ipynb`: the input mask is introduced with the support policy. The policy
   discussion moved to the new notebook, and the following notebooks are renumbered.
 - Documented `support_policy` and the finite input values in the `array_grid_resampling` docstring.
+- Renamed `grid_resampling_008_standalone_mode.ipynb` to `grid_resampling_009_standalone_mode.ipynb`.
+- Renamed `grid_resampling_009_pipeline_mode.ipynb` to `grid_resampling_010_pipeline_mode.ipynb`.
+- Updated `grid_resampling_009_standalone_mode.ipynb`: antialiasing step and safe window erosion.
 
 #### Code Cleanup
 

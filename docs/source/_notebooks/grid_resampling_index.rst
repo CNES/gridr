@@ -21,8 +21,9 @@ Next* links at the bottom of each page to navigate sequentially.
 5. **Support policy** — interpolation validity defined by support policy
 6. **B-Spline masking** — cardinal B-Spline interpolation and its specifics
 7. **Boundary conditions** — handling source-array edges
-8. **Standalone mode** — what GridR does for you automatically
-9. **Pipeline integration** — disabling standalone for chained workflows
+8. **Antialiasing** — reducing the resolution without aliasing
+9. **Standalone mode** — what GridR does for you automatically
+10. **Pipeline integration** — disabling standalone for chained workflows
 
 .. toctree::
    :maxdepth: 1
@@ -35,5 +36,6 @@ Next* links at the bottom of each page to navigate sequentially.
    generated/grid_resampling_005_support_policy
    generated/grid_resampling_006_bspline_masking
    generated/grid_resampling_007_boundary_conditions
-   generated/grid_resampling_008_standalone_mode
-   generated/grid_resampling_009_pipeline_mode
+   generated/grid_resampling_008_antialiasing
+   generated/grid_resampling_009_standalone_mode
+   generated/grid_resampling_010_pipeline_mode

@@ -27,8 +27,16 @@ import warnings
 from typing import Any, NamedTuple
 
 import numpy as np
+from scipy.ndimage import minimum_filter
 
 from gridr.cdylib import PyArrayWindow2, py_array1_grid_resampling_f64
+from gridr.core.convolution.fft_filtering import fft_array_filter
+from gridr.core.filter.antialiasing import AntialiasingFilter, KernelFilter
+from gridr.core.grid.grid_antialiasing import (
+    GridAntialiasingDiagnostics,
+    check_transition_matrix,
+    resolve_antialiasing_filter,
+)
 from gridr.core.grid.grid_commons import (
     grid_full_resolution_shape,
     grid_resolution_window_safe,
@@ -85,6 +93,10 @@ causing a Rust panic when attempting to access out-of-bounds indices.
 This safety check helps prevent such runtime errors by proactively extending
 boundary conditions if required.
 """
+
+
+ANTIALIASING_MATRIX_ESTIMATIONS = ("longest-distance", "least-square-fit")
+"""Estimation modes of the transition matrix accepted by ``antialiasing_matrix``."""
 
 
 class GridMetricsError(ValueError):
@@ -1101,6 +1113,128 @@ def apply_mask_strategy(
     return final_mask
 
 
+def check_antialiasing(
+    antialiasing: AntialiasingFilter | KernelFilter | None,
+    antialiasing_matrix: str | np.ndarray,
+    standalone: bool | None,
+) -> None:
+    """Check the antialiasing arguments of ``array_grid_resampling``.
+
+    Parameters
+    ----------
+    antialiasing : AntialiasingFilter or KernelFilter or None
+        Antialiasing requested for the resampling.
+
+    antialiasing_matrix : str or np.ndarray
+        Estimation mode of the transition matrix, or the matrix itself.
+
+    standalone : bool or None
+        Execution mode of ``array_grid_resampling``.
+
+    Raises
+    ------
+    TypeError
+        If ``antialiasing`` is neither None, a ``KernelFilter`` nor an
+        ``AntialiasingFilter``.
+
+    ValueError
+        If an antialiasing prefilter is requested outside standalone mode, if
+        the estimation mode is unknown, or if the matrix is not a finite and
+        invertible 2x2 array.
+    """
+    if antialiasing is None:
+        return
+    if not isinstance(antialiasing, (KernelFilter, AntialiasingFilter)):
+        raise TypeError(
+            "antialiasing must be None, a KernelFilter or an AntialiasingFilter, "
+            f"got {type(antialiasing).__name__}"
+        )
+    # Every method is a prefiltering of the source for now.
+    if not standalone:
+        raise ValueError(
+            "antialiasing prefilters the source and is only available in "
+            "standalone mode: prefilter the source beforehand in integrated mode"
+        )
+    if isinstance(antialiasing, KernelFilter):
+        return
+    if isinstance(antialiasing_matrix, str):
+        if antialiasing_matrix not in ANTIALIASING_MATRIX_ESTIMATIONS:
+            raise ValueError(
+                f"Unknown antialiasing_matrix {antialiasing_matrix!r}: expected "
+                "'longest-distance', 'least-square-fit' or a 2x2 array"
+            )
+        return
+    try:
+        check_transition_matrix(antialiasing_matrix)
+    except ValueError as error:
+        raise ValueError(f"Invalid antialiasing_matrix: {error}") from error
+
+
+def apply_antialiasing_prefilter(
+    array_in: np.ndarray,
+    array_in_mask: np.ndarray | None,
+    safe_region: np.ndarray | None,
+    kernel_filter: KernelFilter,
+) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """Convolve the padded source with an antialiasing prefilter.
+
+    The source must already hold the margins of the kernel around the zone
+    read by the interpolator: the convolution reads zeros beyond the array,
+    which only reach those margins. A filtered sample is valid only if the
+    whole kernel support around it is valid. The invalid zones of the mask
+    grow by the kernel margins, and the safe region shrinks by them.
+
+    Parameters
+    ----------
+    array_in : np.ndarray
+        Padded source, 2D or 3D, the last two axes being rows and columns.
+
+    array_in_mask : np.ndarray or None
+        Padded validity mask (uint8, 2D), or None when all samples are valid.
+
+    safe_region : np.ndarray or None
+        Safe region of the padded array, ``[[row_start, row_end], [col_start,
+        col_end]]`` with inclusive bounds, or None.
+
+    kernel_filter : KernelFilter
+        Antialiasing prefilter.
+
+    Returns
+    -------
+    array_in : np.ndarray
+        Filtered source, C-contiguous, with the shape of the input.
+
+    array_in_mask : np.ndarray or None
+        Mask of the filtered source, or None.
+
+    safe_region : np.ndarray or None
+        Safe region of the filtered source, or None when it vanishes.
+    """
+    kernel = kernel_filter.kernel
+    filtered = fft_array_filter(
+        array_in, kernel, boundary="none", axes=(-2, -1), dtype=array_in.dtype
+    )
+    array_in = np.ascontiguousarray(filtered.data)
+
+    if array_in_mask is not None:
+        # for now use a full support policy for mask
+        # TODO: let the fft_array_filter method manage the mask once it will be
+        # implemented
+        array_in_mask = minimum_filter(
+            array_in_mask, size=kernel.shape, mode="constant", cval=Validity.INVALID
+        )
+
+    if safe_region is not None:
+        top, bottom, left, right = kernel_filter.margins()
+        safe_region = np.asarray(safe_region) + np.array(
+            [[top, -bottom], [left, -right]]
+        )
+        if np.any(safe_region[:, 0] > safe_region[:, 1]):
+            safe_region = None
+
+    return array_in, array_in_mask, safe_region
+
+
 def standalone_preprocessing(
     interp: Any,
     array_in: np.ndarray,
@@ -1118,17 +1252,25 @@ def standalone_preprocessing(
     boundary_condition: str | None,
     trust_padding: bool | None,
     check_boundaries: bool,
+    antialiasing: AntialiasingFilter | KernelFilter | None,
+    antialiasing_matrix: str | np.ndarray,
     logger_msg_prefix: str | None,
     logger: logging.Logger | None,
 ) -> tuple[
-    np.ndarray, tuple[int, ...], tuple[float, float] | None, np.ndarray | None, bool
+    np.ndarray,
+    tuple[int, ...],
+    tuple[float, float] | None,
+    np.ndarray | None,
+    np.ndarray | None,
+    bool,
+    GridAntialiasingDiagnostics | None,
 ]:
     """Perform all preprocessing steps required before the Rust resampling
     call in standalone mode.
 
     This function is the single entry point for standalone preprocessing.
     It sequentially handles source extent computation, data padding, mask
-    preparation, and B-spline prefiltering.
+    preparation, antialiasing prefiltering and B-spline prefiltering.
 
     Processing steps
     ----------------
@@ -1137,10 +1279,14 @@ def standalone_preprocessing(
     2. Initialize the interpolator (required for B-spline).
     3. Compute the minimal source read window and required padding via
        ``calculate_source_extent``.
-    4. Pad ``array_in`` if needed, update ``array_in_shape`` and
+    4. If antialiasing is requested, build its prefilter and widen the
+       padding by the margins of its kernel.
+    5. Pad ``array_in`` if needed, update ``array_in_shape`` and
        ``array_in_origin`` accordingly.
-    5. Prepare the mask (resolve and apply the mask strategy)
-    6. If the interpolator is a B-spline, run prefiltering in place on
+    6. Prepare the mask (resolve and apply the mask strategy)
+    7. If a prefilter was built, convolve ``array_in`` with it, and grow the
+       invalid zones of the mask by its margins.
+    8. If the interpolator is a B-spline, run prefiltering in place on
        ``array_in`` and ``array_in_mask``.
 
     Parameters
@@ -1221,6 +1367,15 @@ def standalone_preprocessing(
     check_boundaries : bool
         Passed through unchanged to the return value.
 
+    antialiasing : AntialiasingFilter or KernelFilter or None, default None
+        Antialiasing prefilter, as a method specification or a precomputed
+        kernel. None applies none.
+
+    antialiasing_matrix : str or np.ndarray, default "least-square-fit"
+        Transition matrix used by a method specification: its estimation
+        mode, ``"least-square-fit"`` or ``"longest-distance"``, or the 2x2
+        matrix itself.
+
     logger_msg_prefix : str or None
         Prefix for log messages.
 
@@ -1230,7 +1385,8 @@ def standalone_preprocessing(
     Returns
     -------
     array_in : np.ndarray
-        Padded (and prefiltered if B-spline) data array.
+        Padded data array, prefiltered for antialiasing and for B-spline
+        interpolation when requested.
 
     array_in_shape : tuple of int
         Updated shape of the padded ``array_in`` as
@@ -1251,10 +1407,15 @@ def standalone_preprocessing(
     check_boundaries : bool
         Passed through from input unchanged.
 
+    antialiasing_diagnostics : GridAntialiasingDiagnostics or None
+        Diagnostics of the antialiasing (see ``resolve_antialiasing_filter``),
+        None unless a method specification was given.
+
     Raises
     ------
     ValueError
-        If ``array_in_origin`` is non-zero in standalone mode.
+        If ``array_in_origin`` is non-zero in standalone mode, or if the
+        transition matrix cannot be estimated for antialiasing.
 
     See Also
     --------
@@ -1306,6 +1467,39 @@ def standalone_preprocessing(
     if grid_metrics is None:
         raise GridMetricsError("Cannot compute grid metrics. Please check your grid !")
 
+    # Build the antialiasing prefilter: the source extent must also hold the
+    # margins of its kernel
+    kernel_filter, antialiasing_diagnostics = resolve_antialiasing_filter(
+        antialiasing,
+        grid_row,
+        grid_col,
+        grid_resolution,
+        win=win,
+        grid_mask=grid_mask,
+        grid_mask_valid_value=grid_mask_valid_value,
+        grid_nodata=grid_nodata,
+        transition_matrix_estimation=antialiasing_matrix,
+    )
+    if logger and antialiasing_diagnostics is not None:
+        diag = antialiasing_diagnostics
+        size = None if kernel_filter is None else kernel_filter.kernel.shape
+        logger.debug(
+            f"{logger_msg_prefix} - Antialiasing: W {diag.transition_matrix.tolist()} "
+            f"({diag.transition_matrix_estimation}), affine residual "
+            f"{diag.affine_residual:.3g}, kernel {size}"
+        )
+    if kernel_filter is not None:
+        margin = np.asarray(interp.total_margins()).reshape((2, 2))
+        margin = margin + np.asarray(kernel_filter.margins()).reshape((2, 2))
+        array_src_profile = array_in[0] if array_in.ndim == 3 else array_in
+        _, _, pad = read_win_from_grid_metrics(
+            grid_metrics=grid_metrics,
+            array_src_profile_2d=array_src_profile,
+            margins=margin,
+            logger=logger,
+            logger_msg_prefix=logger_msg_prefix,
+        )
+
     # Apply padding to data if needed
     # Note : pad can be None for a full out of domain grid
     if pad is None:
@@ -1348,9 +1542,14 @@ def standalone_preprocessing(
     check_boundaries = check_boundaries  # or strategy.check_boundaries
     safe_region = strategy.safe_region
 
-    # Note : If we want to apply low-pass filtering for antialiasing this is
-    # the right place. But first we would have to integrate the required
-    # margin for antialiasing into the total margins requirement.
+    # Antialiasing prefiltering, before the B-spline prefiltering
+    if kernel_filter is not None:
+        array_in, array_in_mask, safe_region = apply_antialiasing_prefilter(
+            array_in=array_in,
+            array_in_mask=array_in_mask,
+            safe_region=safe_region,
+            kernel_filter=kernel_filter,
+        )
 
     # Manage interpolator preprocessings
     if is_bspline(interp):
@@ -1382,6 +1581,7 @@ def standalone_preprocessing(
         array_in_mask,
         safe_region,
         check_boundaries,
+        antialiasing_diagnostics,
     )
 
 
@@ -1405,12 +1605,18 @@ def array_grid_resampling(
     check_boundaries: bool = True,
     support_policy: str = "effective",
     interp_kwargs: dict | None = None,
+    antialiasing: AntialiasingFilter | KernelFilter | None = None,
+    antialiasing_matrix: str | np.ndarray = "least-square-fit",
+    return_antialiasing_diagnostics: bool = False,
     standalone: bool | None = True,
     boundary_condition: str | None = None,
     trust_padding: bool | None = True,
     logger_msg_prefix: str | None = None,
     logger: logging.Logger | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> (
+    tuple[np.ndarray, np.ndarray]
+    | tuple[np.ndarray, np.ndarray, GridAntialiasingDiagnostics | None]
+):
     """Resamples an input array based on target grid coordinates, applying an
     optional bilinear interpolation for low resolution grids.
 
@@ -1460,8 +1666,8 @@ def array_grid_resampling(
           * If no mask is provided and `boundary_condition=None`: A mask is created
             with padded regions marked as invalid.
 
-        - **Preprocessing**: All required preprocessing steps (e.g., B-spline
-          coefficient calculation) are performed automatically.
+        - **Preprocessing**: All required preprocessing steps (e.g., antialiasing,
+          B-spline coefficient calculation) are performed automatically.
 
         Use this mode when calling the function independently or when you want
         the function to handle all edge cases automatically.
@@ -1615,6 +1821,36 @@ def array_grid_resampling(
         function for interpolator creation. Used when `interp` is of type `str`
         or `PyInterpolatorType`.
 
+    antialiasing : AntialiasingFilter or KernelFilter or None, default None
+        Antialiasing applied to the resampling. ``None`` applies none.
+        A method specification, such as ``ReciprocalCellFilter()``, builds the
+        filter for the transition matrix given by `antialiasing_matrix`. A
+        ``KernelFilter`` is a precomputed filter, applied as is. Both prefilter
+        the source and are only available in standalone mode: the source
+        extent then includes the margins of the kernel, and a filtered sample
+        is valid only if the whole kernel support around it is valid. No
+        filter is applied when the method finds none is needed, for a zoom
+        for instance.
+
+    antialiasing_matrix : str or np.ndarray, default "least-square-fit"
+        Transition matrix ``W`` used by a method specification in
+        `antialiasing`. A string selects how ``W`` is estimated on the valid
+        grid nodes: ``"least-square-fit"`` by an affine least-squares fit on every
+        valid node, or ``"longest-distance"`` from the longest valid row and
+        column (see
+        ``gridr.core.grid.grid_antialiasing.estimate_transition_matrix``). A
+        2x2 array gives ``W`` directly: its columns are the source
+        displacements for one destination column and one destination row,
+        each written (column, row). Ignored for a ``KernelFilter``.
+
+    return_antialiasing_diagnostics : bool, default False
+        If True, also return the diagnostics of the antialiasing, a
+        ``GridAntialiasingDiagnostics``: the transition matrix, how it was
+        obtained, the affine residual of the grid, the filter and the
+        diagnostics of the method. They are None unless `antialiasing` is a
+        method specification, and when the grid metrics cannot be computed.
+        They are returned even when the method finds that no filter is needed.
+
     standalone : bool, default=True
         Controls the execution mode:
 
@@ -1695,12 +1931,19 @@ def array_grid_resampling(
             `None` (as the result is written in-place).
         -   The resampled output mask. If `array_out_mask` was `False` or
             `None`, this will be `None`.
+        -   The antialiasing diagnostics, only if
+            `return_antialiasing_diagnostics` is True.
 
     Raises
     ------
     ValueError
         If incompatible parameters are provided (e.g., both `array_in_origin` and
-        `standalone=True`).
+        `standalone=True`, or `antialiasing` and `standalone=False`), or if
+        `antialiasing_matrix` is invalid.
+
+    TypeError
+        If `antialiasing` is neither None, a ``KernelFilter`` nor an
+        ``AntialiasingFilter``.
 
     AssertionError
         If input arrays are not C-contiguous.
@@ -1832,8 +2075,11 @@ def array_grid_resampling(
     interp_kwargs = interp_kwargs if interp_kwargs is not None else {}
     interp = get_interpolator(interp, **interp_kwargs)
 
+    check_antialiasing(antialiasing, antialiasing_matrix, standalone)
+
     # Execute standalone preprocessing if needed
     bypass_func = False
+    antialiasing_diagnostics = None
     if standalone:
         try:
             (
@@ -1843,6 +2089,7 @@ def array_grid_resampling(
                 array_in_mask,
                 array_in_mask_safe_region,
                 check_boundaries,
+                antialiasing_diagnostics,
             ) = standalone_preprocessing(
                 interp=interp,
                 array_in=array_in,
@@ -1862,6 +2109,8 @@ def array_grid_resampling(
                 check_boundaries=check_boundaries,
                 logger_msg_prefix=logger_msg_prefix,
                 logger=logger,
+                antialiasing=antialiasing,
+                antialiasing_matrix=antialiasing_matrix,
             )
         except GridMetricsError:
             warnings.warn(
@@ -1932,7 +2181,6 @@ def array_grid_resampling(
         # reshape
         array_in_mask = array_in_mask.reshape(-1)
 
-    # TODO : USE array_in_mask_safe_win
     py_array_in_mask_safe_win = None
     if array_in_mask_safe_win is not None:
         py_array_in_mask_safe_win = PyArrayWindow2(
@@ -2025,4 +2273,6 @@ def array_grid_resampling(
         ret = ret.reshape(array_out_shape).squeeze()
     if ret_mask is not None:
         ret_mask = ret_mask.reshape(array_out_shape[1:])
+    if return_antialiasing_diagnostics:
+        return ret, ret_mask, antialiasing_diagnostics
     return ret, ret_mask
