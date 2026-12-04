@@ -232,6 +232,12 @@
   stay unreduced.
 - `Lattice2d.voronoi_paving_cell` no longer mirrors hexagonal cells.
 
+#### IO: Tile Edges
+
+*Module: `io.tile`*
+
+- `read_tile_edges` no longer fails on multi-band datasets, or when the tile is larger than the window.
+
 ### Build & Tooling
 
 - **Cargo**

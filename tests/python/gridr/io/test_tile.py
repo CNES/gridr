@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2024 Centre National d'Etudes Spatiales (CNES).
+# Copyright (c) 2024-2026 Centre National d'Etudes Spatiales (CNES).
 #
 # This file is part of GRIDR
 # (see https://gitlab.cnes.fr/gridr/gridr).
@@ -167,3 +167,44 @@ class TestReadTileEdges:
                 window=oversized_window,
                 check=False,
             )
+
+
+def memory_dataset(data):
+    """Open an in-memory GeoTIFF holding a 3D array."""
+    memfile = MemoryFile()
+    with memfile.open(
+        driver="GTiff",
+        height=data.shape[1],
+        width=data.shape[2],
+        count=data.shape[0],
+        dtype=data.dtype,
+    ) as ds:
+        ds.write(data)
+    return memfile
+
+
+def test_multiband_dataset():
+    """The window of a 3D dataset is checked against one band."""
+    data = np.arange(3 * 40 * 50, dtype=np.uint16).reshape((3, 40, 50))
+    with memory_dataset(data) as memfile, memfile.open() as ds:
+        rows_idx, cols_idx, edge_rows, edge_cols = read_tile_edges(
+            ds, 2, (10, 20), window=Window(5, 3, 40, 30), check=True
+        )
+    np.testing.assert_array_equal(rows_idx, [3, 13, 23, 32])
+    np.testing.assert_array_equal(cols_idx, [5, 25, 44])
+    np.testing.assert_array_equal(edge_rows, data[1][rows_idx, 5:45])
+    np.testing.assert_array_equal(edge_cols, data[1][3:33, cols_idx].T)
+
+
+@pytest.mark.parametrize("merge", [False, True])
+def test_tile_covering_the_window(merge):
+    """A tile larger than the window gives the first and last lines."""
+    data = np.arange(40 * 50, dtype=np.uint16).reshape((1, 40, 50))
+    with memory_dataset(data) as memfile, memfile.open() as ds:
+        rows_idx, cols_idx, edge_rows, edge_cols = read_tile_edges(
+            ds, 1, (30, 100), merge=merge, window=Window(5, 3, 40, 30)
+        )
+    np.testing.assert_array_equal(rows_idx, [3, 32])
+    np.testing.assert_array_equal(cols_idx, [5, 44])
+    np.testing.assert_array_equal(edge_rows, data[0][rows_idx, 5:45])
+    np.testing.assert_array_equal(edge_cols, data[0][3:33, cols_idx].T)

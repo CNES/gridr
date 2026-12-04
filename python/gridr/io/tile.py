@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2025 Centre National d'Etudes Spatiales (CNES).
+# Copyright (c) 2024-2026 Centre National d'Etudes Spatiales (CNES).
 #
 # This file is part of GRIDR
 # (see https://github.com/CNES/gridr).
@@ -113,7 +113,10 @@ def read_tile_edges(
     if window is None:
         window = Window(0, 0, ds.width, ds.height)
     elif check:
-        arr = ArrayProfile.from_dataset(ds)
+        # The window applies to one band, whatever the number of bands
+        arr = ArrayProfile(
+            shape=(ds.height, ds.width), ndim=2, dtype=np.dtype(ds.dtypes[ds_band - 1])
+        )
         arr_win = from_rio_window(window)
         if not window_check(arr, arr_win, axes=None):
             raise ValueError(
@@ -127,8 +130,9 @@ def read_tile_edges(
     # col_stop = col_start + int(window.width)
 
     # Get chunks considering the set merge policy.
-    row_chunks = get_chunk_boundaries(window.height, tile_shape[0], merge)
-    col_chunks = get_chunk_boundaries(window.width, tile_shape[1], merge)
+    # get_chunk_boundaries returns a list when the tile covers the window
+    row_chunks = np.asarray(get_chunk_boundaries(window.height, tile_shape[0], merge))
+    col_chunks = np.asarray(get_chunk_boundaries(window.width, tile_shape[1], merge))
 
     # The chunks returns intervals so we have to take unique only unique borders
     # and apply the window origin
