@@ -30,5 +30,6 @@
     "grid_resampling_chain_004_source_mask.ipynb",
     "grid_resampling_chain_005_geometry_masks.ipynb",
     "grid_resampling_chain_006_shift_and_window.ipynb",
-    "grid_resampling_chain_007_io_memory.ipynb"
+    "grid_resampling_chain_007_io_memory.ipynb",
+    "grid_resampling_chain_008_antialiasing.ipynb"
 ]

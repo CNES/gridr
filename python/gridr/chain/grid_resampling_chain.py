@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2025 Centre National d'Etudes Spatiales (CNES).
+# Copyright (c) 2024-2026 Centre National d'Etudes Spatiales (CNES).
 #
 # This file is part of GRIDR
 # (see https://github.com/CNES/gridr).
@@ -45,6 +45,13 @@ The ``trust_padding`` parameter controls whether extrapolated data in
 the padded zone is considered valid.  It must be explicitly set when
 ``boundary_condition`` is not ``None``.
 
+Antialiasing
+------------
+The antialiasing filter is resolved once on the grid of the production
+window, possibly read with a node step (see ``AntialiasingGridSampling``),
+then applied to the source window of every tile, widened by the margins of
+its kernel.
+
 Memory model
 ------------
 Source data and output buffers are managed via ``SharedArray``
@@ -53,12 +60,21 @@ list and released in a ``finally`` block to prevent memory leaks even
 on error.
 """
 
+import json
 import logging
+from dataclasses import asdict, dataclass, is_dataclass
 from functools import partial
+from pathlib import Path
 
 import numpy as np
 import rasterio
+from rasterio.transform import Affine
 
+from gridr.core.filter.antialiasing import AntialiasingFilter, KernelFilter
+from gridr.core.grid.grid_antialiasing import (
+    GridAntialiasingDiagnostics,
+    resolve_antialiasing_filter,
+)
 from gridr.core.grid.grid_commons import (
     grid_full_resolution_shape,
     grid_resolution_window_safe,
@@ -67,13 +83,18 @@ from gridr.core.grid.grid_mask import Validity, build_mask
 from gridr.core.grid.grid_rasterize import GeometryType, GridRasterizeAlg
 from gridr.core.grid.grid_resampling import (
     ResamplingMaskStrategy,
+    apply_antialiasing_prefilter,
     array_grid_resampling,
     calculate_source_extent,
+    check_antialiasing,
     check_mask_strategy,
     get_array_padded_shape,
     resolve_mask_strategy,
 )
-from gridr.core.grid.grid_utils import array_shift_grid_coordinates
+from gridr.core.grid.grid_utils import (
+    array_shift_grid_coordinates,
+    read_win_from_grid_metrics,
+)
 from gridr.core.interp.bspline_prefiltering import (
     array_bspline_prefiltering,
     array_bspline_prefiltering_mask_safe_win,
@@ -98,8 +119,7 @@ from gridr.core.utils.array_window import (
     window_shift,
 )
 from gridr.io.common import GridRIOMode
-
-# from gridr.scaling.shmutils import SharedMemoryArray, create_and_register_sma
+from gridr.io.tile import read_tile_edges
 from gridr.scaling.shared_array import (
     SharedArray,
     create_and_register,
@@ -131,6 +151,64 @@ This safety check helps prevent such runtime errors by proactively
 extending boundary conditions if required.
 """
 SAFECHECK_SOURCE_BOUNDARIES = True
+
+ANTIALIASING_TRACE_FILE = "antialiasing.json"
+"""Name of the antialiasing trace file written in ``trace_dir``."""
+
+ANTIALIASING_KERNEL_FILE = "antialiasing_kernel.tif"
+
+# TODO: add "tile" or alike, a filter resolved on the grid of each tile
+ANTIALIASING_GRID_SCOPES = ("global",)
+"""Grid areas on which the antialiasing filter can be resolved."""
+
+
+@dataclass(frozen=True)
+class AntialiasingGridSampling:
+    """Grid nodes used to resolve the antialiasing filter in the chain.
+
+    Attributes
+    ----------
+    scope : str, default "global"
+        Grid area the filter is resolved on. ``"global"`` resolves one filter
+        on the grid of the production window. The same filter is  used by
+        every tile. It is the only scope currently available.
+
+    node_step : int or tuple of int, default 1
+        Read one grid node every ``node_step`` along the rows and the columns
+        to estimate the transition matrix. This attribute can be set to limit
+        the I/O and required memory when reading a large grid.
+        The last row and column of the window are dropped when they break the
+        regular spacing.
+        The value 1 is neutral: all grid nodes are read from the datasets.
+
+    Raises
+    ------
+    ValueError
+        If `scope` is unknown or `node_step` is not made of positive ints.
+    """
+
+    scope: str = "global"
+    node_step: int | tuple[int, int] = 1
+
+    def __post_init__(self):
+        """Check the attributes and store `node_step` as a pair."""
+        if self.scope not in ANTIALIASING_GRID_SCOPES:
+            raise ValueError(
+                f"Unknown antialiasing grid scope {self.scope!r}, expected one "
+                f"of {ANTIALIASING_GRID_SCOPES}"
+            )
+        step = self.node_step
+        if isinstance(step, int | np.integer):
+            step = (step, step)
+        step = tuple(step)
+        if len(step) != 2 or not all(
+            isinstance(n, int | np.integer) and n >= 1 for n in step
+        ):
+            raise ValueError(
+                f"node_step must be a positive int or a pair of them, got "
+                f"{self.node_step!r}"
+            )
+        object.__setattr__(self, "node_step", (int(step[0]), int(step[1])))
 
 
 def apply_mask_strategy_chain(
@@ -298,6 +376,282 @@ def apply_mask_strategy_chain(
     return final_mask
 
 
+def read_grid_nodes(
+    ds: rasterio.io.DatasetReader,
+    band: int,
+    grid_win: np.ndarray,
+    node_step: tuple[int, int],
+) -> np.ndarray:
+    """Read one node every ``node_step`` in a window of grid nodes.
+
+    The nodes are read along the tile edges given by
+    :func:`~gridr.io.tile.read_tile_edges`. The last row and column of the
+    window are dropped when they break the regular spacing.
+
+    Parameters
+    ----------
+    ds : rasterio.io.DatasetReader
+        Dataset of the grid.
+
+    band : int
+        Band to read.
+
+    grid_win : np.ndarray
+        Window of grid nodes, inclusive bounds,
+        ``[[row_start, row_end], [col_start, col_end]]``.
+
+    node_step : tuple of int
+        Steps between the nodes kept along the rows and the columns.
+
+    Returns
+    -------
+    np.ndarray
+        The nodes kept, a regular grid with steps ``node_step``.
+    """
+    window = as_rio_window(grid_win)
+    if node_step == (1, 1):
+        return ds.read(band, window=window)
+
+    # edge_rows holds full rows
+    # edge_cols repeats them and is not needed
+    row_idx, col_idx, edge_rows, _ = read_tile_edges(ds, band, node_step, window=window)
+    # drop the last row and column when it break the regular spacing: read_tile_edges
+    # systematically adds the last row and column.
+    rows = (row_idx - row_idx[0]) % node_step[0] == 0
+    cols = col_idx[(col_idx - col_idx[0]) % node_step[1] == 0] - col_idx[0]
+    return edge_rows[rows][:, cols]
+
+
+def resolve_antialiasing_filter_chain(
+    antialiasing: AntialiasingFilter | KernelFilter | None,
+    antialiasing_matrix: str | np.ndarray,
+    grid_sampling: AntialiasingGridSampling,
+    grid_row_ds: rasterio.io.DatasetReader,
+    grid_row_coords_band: int,
+    grid_col_ds: rasterio.io.DatasetReader,
+    grid_col_coords_band: int,
+    grid_resolution: tuple[int, int],
+    win: np.ndarray,
+    grid_mask_in_ds: rasterio.io.DatasetReader | None,
+    grid_mask_in_band: int | None,
+    grid_mask_in_unmasked_value: int | None,
+) -> tuple[KernelFilter | None, GridAntialiasingDiagnostics | None]:
+    """Resolve the antialiasing filter on the grid of the production window.
+
+    The resolution depends on the type of the ``antialiasing`` parameter. A
+    ``KernelFilter`` is returned as is. A method specification ``AntialiasingFilter``
+    is designed on the transition matrix of the grid nodes covering ``win``.
+
+    Parameters
+    ----------
+    antialiasing : AntialiasingFilter or KernelFilter or None
+        Antialiasing requested for the resampling.
+
+    antialiasing_matrix : str or np.ndarray
+        Estimation mode of the transition matrix, ``"least-square-fit"`` or
+        ``"longest-distance"``, or the 2x2 matrix itself.
+
+    grid_sampling : AntialiasingGridSampling
+        Grid nodes used to estimate the transition matrix.
+
+    grid_row_ds : rasterio.io.DatasetReader
+        Dataset holding the grid row coordinates.
+
+    grid_row_coords_band : int
+        Band of the row coordinates in ``grid_row_ds``.
+
+    grid_col_ds : rasterio.io.DatasetReader
+        Dataset holding the grid column coordinates.
+
+    grid_col_coords_band : int
+        Band of the column coordinates in ``grid_col_ds``.
+
+    grid_resolution : tuple of int
+        Resolution of the grid.
+
+    win : np.ndarray
+        Production window in full-resolution grid coordinates,
+        ``[[row_start, row_end], [col_start, col_end]]``.
+
+    grid_mask_in_ds : rasterio.io.DatasetReader or None
+        Dataset of the grid mask, or None.
+
+    grid_mask_in_band : int or None
+        Band of the grid mask in ``grid_mask_in_ds``.
+
+    grid_mask_in_unmasked_value : int or None
+        Value of the valid nodes in the grid mask.
+
+    Returns
+    -------
+    kernel_filter : KernelFilter or None
+        Filter to apply to the source, None when no filter is applied.
+
+    diagnostics : GridAntialiasingDiagnostics or None
+        Diagnostics of the antialiasing, None unless ``antialiasing`` is a
+        method specification.
+
+    Raises
+    ------
+    ValueError
+        If the node step keeps less than 2 x 2 nodes in the window.
+    """
+    if not isinstance(antialiasing, AntialiasingFilter):
+        return antialiasing, None
+
+    # The grid shift is a translation: it does not change the transition
+    # matrix.
+    grid_win, _ = grid_resolution_window_safe(
+        resolution=grid_resolution,
+        win=win,
+        grid_shape=(grid_row_ds.height, grid_row_ds.width),
+    )
+    step = grid_sampling.node_step
+    if np.any((grid_win[:, 1] - grid_win[:, 0]) // step < 1):
+        raise ValueError(
+            f"node_step {step} keeps less than 2 x 2 grid nodes in the window"
+        )
+    # The grid is read even with a user given transition matrix in order
+    # to compute diagnostics
+    grid_row = read_grid_nodes(grid_row_ds, grid_row_coords_band, grid_win, step)
+    grid_col = read_grid_nodes(grid_col_ds, grid_col_coords_band, grid_win, step)
+    grid_mask = None
+    if grid_mask_in_ds is not None:
+        grid_mask = read_grid_nodes(grid_mask_in_ds, grid_mask_in_band, grid_win, step)
+
+    # The nodes read are those covering win: no window is needed
+    return resolve_antialiasing_filter(
+        antialiasing,
+        grid_row,
+        grid_col,
+        (grid_resolution[0] * step[0], grid_resolution[1] * step[1]),
+        grid_mask=grid_mask,
+        grid_mask_valid_value=grid_mask_in_unmasked_value,
+        transition_matrix_estimation=antialiasing_matrix,
+    )
+
+
+def write_kernel(path: Path, kernel_filter: KernelFilter) -> None:
+    """Write the kernel of a filter to a GeoTIFF.
+
+    The transform is a local frame in source pixels: the center of the
+    central pixel is at (0, 0), x along the columns and y along the rows.
+
+    Parameters
+    ----------
+    path : Path
+        Output file.
+
+    kernel_filter : KernelFilter
+        Filter whose kernel is written.
+    """
+    kernel = kernel_filter.kernel
+    hr, hc = kernel.shape[0] // 2, kernel.shape[1] // 2
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        height=kernel.shape[0],
+        width=kernel.shape[1],
+        count=1,
+        dtype=kernel.dtype,
+        transform=Affine(1.0, 0.0, -hc - 0.5, 0.0, 1.0, -hr - 0.5),
+    ) as ds:
+        ds.write(kernel, 1)
+
+
+def _json_default(value):
+    """Convert the objects json does not handle: dataclasses and numpy values.
+
+    Parameters
+    ----------
+    value : Any
+        Object met by ``json.dump``.
+
+    Returns
+    -------
+    Any
+        A dictionary, a list or a Python scalar.
+
+    Raises
+    ------
+    TypeError
+        If the object is of another type.
+    """
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    raise TypeError(f"{type(value).__name__} is not JSON serializable")
+
+
+def write_antialiasing_trace(
+    trace_dir: str | Path,
+    antialiasing: AntialiasingFilter | KernelFilter,
+    grid_sampling: AntialiasingGridSampling,
+    kernel_filter: KernelFilter | None,
+    diagnostics: GridAntialiasingDiagnostics | None,
+) -> Path:
+    """Write the antialiasing trace of a resampling.
+
+    The JSON file holds the method and its parameters, and for a method
+    specification the grid sampling, the transition matrix, its estimation,
+    the affine residual and the diagnostics of the method. When a filter is
+    applied, its kernel is written to a GeoTIFF next to it, and the JSON file
+    gives its name, shape and margins.
+
+    Parameters
+    ----------
+    trace_dir : str or Path
+        Directory of the trace files, created if needed.
+
+    antialiasing : AntialiasingFilter or KernelFilter
+        Antialiasing requested for the resampling.
+
+    grid_sampling : AntialiasingGridSampling
+        Grid nodes used to estimate the transition matrix.
+
+    kernel_filter : KernelFilter or None
+        Filter applied to the source, None when no filter is applied.
+
+    diagnostics : GridAntialiasingDiagnostics or None
+        Diagnostics of the antialiasing, None for a ``KernelFilter``.
+
+    Returns
+    -------
+    Path
+        Path of the JSON trace file.
+    """
+    trace_dir = Path(trace_dir)
+    trace_dir.mkdir(parents=True, exist_ok=True)
+
+    trace = {"method": type(antialiasing).__name__}
+    if isinstance(antialiasing, AntialiasingFilter):
+        trace["parameters"] = antialiasing
+    if diagnostics is not None:
+        trace["grid_sampling"] = grid_sampling
+        trace["transition_matrix"] = diagnostics.transition_matrix
+        trace["transition_matrix_estimation"] = diagnostics.transition_matrix_estimation
+        trace["affine_residual"] = diagnostics.affine_residual
+    trace["kernel_filter"] = None
+    if kernel_filter is not None:
+        write_kernel(trace_dir / ANTIALIASING_KERNEL_FILE, kernel_filter)
+        trace["kernel_filter"] = {
+            "file": ANTIALIASING_KERNEL_FILE,
+            "shape": kernel_filter.kernel.shape,
+            "margins": kernel_filter.margins(),
+        }
+    if diagnostics is not None:
+        trace["design_diagnostics"] = diagnostics.design_diagnostics
+
+    path = trace_dir / ANTIALIASING_TRACE_FILE
+    with open(path, "w") as trace_file:
+        json.dump(trace, trace_file, indent=2, default=_json_default)
+    return path
+
+
 def basic_grid_resampling_array(
     interp: Interpolator,
     grid_arr: np.ndarray,
@@ -321,6 +675,7 @@ def basic_grid_resampling_array(
     support_policy: str,
     boundary_condition: str | None,
     trust_padding: bool,
+    kernel_filter: KernelFilter | None,
     sma_out_mask_buffer: SharedArray | None,
     logger_msg_prefix: str,
     logger: logging.Logger,
@@ -475,6 +830,10 @@ def basic_grid_resampling_array(
         ``Validity.INVALID`` regardless of the boundary condition.
         See ``resolve_mask_strategy`` for the full decision tree.
 
+    kernel_filter : KernelFilter or None
+        Antialiasing prefilter applied to the source window, extended by the
+        margins of its kernel. None applies none.
+
     sma_out_mask_buffer : SharedArray or numpy.ndarray or None, optional
         Optional output array (or shared memory buffer) where output
         mask will be written. Defaults to None.
@@ -571,6 +930,22 @@ def basic_grid_resampling_array(
         logger_msg_prefix=logger_msg_prefix,
         logger=logger,
     )
+
+    # TODO: calculate_source_extent should know all the margins, here we
+    # recompute margin - think of a better design !
+    if array_src_win_read is not None and kernel_filter is not None:
+        # The source window must also hold the margins of the antialiasing
+        # kernel
+        margins = np.asarray(interp.total_margins()).reshape((2, 2))
+        margins = margins + np.asarray(kernel_filter.margins()).reshape((2, 2))
+        array_src_win_read, array_src_win_marged, pad = read_win_from_grid_metrics(
+            grid_metrics=_grid_metrics,
+            array_src_profile_2d=array_src_profile_2d,
+            margins=margins,
+            logger=logger,
+            logger_msg_prefix=logger_msg_prefix,
+        )
+        DEBUG(f"Source window widened for antialiasing : {array_src_win_read}")
 
     if array_src_win_read is not None:
         # if array_src_win_read is not None then pad is not None too
@@ -899,6 +1274,17 @@ def basic_grid_resampling_array(
         if np.any(pad != 0):
             check_boundaries = True
 
+        # Antialiasing prefiltering, before the B-spline prefiltering
+        if kernel_filter is not None:
+            array_src_read_buffer, array_in_mask, safe_region = (
+                apply_antialiasing_prefilter(
+                    array_in=array_src_read_buffer,
+                    array_in_mask=array_in_mask,
+                    safe_region=safe_region,
+                    kernel_filter=kernel_filter,
+                )
+            )
+
         # In case of a B-Spline interpolator, call B-Spline prefiltering first
         # Please note the previously margin must integrate the domain extension
         # required for the pre-filtering - which is the case if the margins were
@@ -976,6 +1362,9 @@ def basic_grid_resampling_chain(
     support_policy: str = "effective",
     boundary_condition: str | None = None,
     trust_padding: bool | None = False,
+    antialiasing: AntialiasingFilter | KernelFilter | None = None,
+    antialiasing_matrix: str | np.ndarray = "least-square-fit",
+    antialiasing_grid_sampling: AntialiasingGridSampling | None = None,
     win: np.ndarray | None = None,
     grid_shift: tuple[int, int] | tuple[float, float] | None = None,
     array_src_mask_ds: rasterio.io.DatasetReader | None = None,
@@ -992,6 +1381,7 @@ def basic_grid_resampling_chain(
     io_strip_size_target: GridRIOMode = GridRIOMode.INPUT,
     ncpu: int = DEFAULT_NCPU,
     tile_shape: tuple[int, int] | None = DEFAULT_TILE_SHAPE,
+    trace_dir: str | Path | None = None,
     logger: logging.Logger | None = None,
 ) -> int:
     """Performs a comprehensive grid-based resampling operation.
@@ -1115,6 +1505,28 @@ def basic_grid_resampling_chain(
         that case raises a ``ValueError``.  Ignored when
         ``boundary_condition`` is ``None``.
 
+    antialiasing : AntialiasingFilter or KernelFilter or None, default None
+        Antialiasing prefilter of the source. A method specification, for
+        instance
+        :class:`~gridr.core.filter.antialiasing.reciprocal_cell.ReciprocalCellFilter`,
+        is designed once on the grid of the production window, for the
+        transition matrix given by `antialiasing_matrix`. See
+        :ref:`aa-source-prefiltering` for the design of the reciprocal cell
+        filter. A :class:`~gridr.core.filter.antialiasing.KernelFilter` is
+        applied as is. The invalid areas of the source mask grow by the kernel
+        radius.
+
+    antialiasing_matrix : str or np.ndarray, default "least-square-fit"
+        Transition matrix used by a method specification given in
+        `antialiasing`: ``"least-square-fit"`` or ``"longest-distance"`` to
+        estimate it on the valid grid nodes, or the 2x2 matrix itself.
+
+    antialiasing_grid_sampling : AntialiasingGridSampling or None, default None
+        Grid nodes used to estimate the transition matrix of a method
+        specification: the scope, global only for now, and a node step to
+        limit the memory used for a large grid. None stands for
+        ``AntialiasingGridSampling()``, every node of the production window.
+
     win : numpy.ndarray, optional
         Optional output window of the `grid_ds` to process, defined as
         ``[[row_start, row_end], [col_start, col_end]]``. This defines
@@ -1207,6 +1619,11 @@ def basic_grid_resampling_chain(
         Shape ``(rows, cols)`` for internal processing tiles within
         strips, optimizing cache usage. Defaults to `DEFAULT_TILE_SHAPE`.
 
+    trace_dir : str or Path or None, default None
+        Directory where the chain writes its traces, created if needed.
+        With antialiasing, ``antialiasing.json`` and ``antialiasing_kernel.tif``
+        are written to disk. None writes no trace.
+
     logger : logging.Logger or None, optional
         Logger instance for debugging and informational messages.
         If None, a default logger is initialized internally. Defaults to
@@ -1241,6 +1658,17 @@ def basic_grid_resampling_chain(
         raise ValueError(
             "'trust_padding' must be explicitly set when "
             "'boundary_condition' is not None, got None"
+        )
+
+    # Check antialiasing parameters - pass standalone as True: the chain
+    # acts as standalone regarding the preparation steps.
+    check_antialiasing(antialiasing, antialiasing_matrix, standalone=True)
+    if antialiasing_grid_sampling is None:
+        antialiasing_grid_sampling = AntialiasingGridSampling()
+    elif not isinstance(antialiasing_grid_sampling, AntialiasingGridSampling):
+        raise TypeError(
+            "antialiasing_grid_sampling must be an AntialiasingGridSampling, got "
+            f"{type(antialiasing_grid_sampling).__name__}"
         )
 
     # Init a list to register SharedArray buffers
@@ -1453,8 +1881,46 @@ def basic_grid_resampling_chain(
 
     # Computing total required margins
     # (top, bottom, left, right)
+    # TODO: margin is passed but not used by the basic_grid_resampling_array
+    # the fix requires change in calculate_source_extent in core.
     margin = np.asarray(interp.total_margins()).reshape((2, 2))
     logger.debug(f"Required margins for interpolator {interp.shortname()} : {margin}")
+
+    # Resolve the antialiasing filter once, so that every tile uses the same one
+    # TODO: only the global scope is implemented - test scope once other modes are
+    # implemented.
+    kernel_filter, antialiasing_diagnostics = resolve_antialiasing_filter_chain(
+        antialiasing=antialiasing,
+        antialiasing_matrix=antialiasing_matrix,
+        grid_sampling=antialiasing_grid_sampling,
+        grid_row_ds=grid_row_ds,
+        grid_row_coords_band=grid_row_coords_band,
+        grid_col_ds=grid_col_ds,
+        grid_col_coords_band=grid_col_coords_band,
+        grid_resolution=grid_resolution,
+        win=win,
+        grid_mask_in_ds=grid_mask_in_ds,
+        grid_mask_in_band=grid_mask_in_band,
+        grid_mask_in_unmasked_value=grid_mask_in_unmasked_value,
+    )
+    if antialiasing_diagnostics is not None:
+        diag = antialiasing_diagnostics
+        logger.info(
+            f"Antialiasing : W {diag.transition_matrix.tolist()} "
+            f"({diag.transition_matrix_estimation}, node step "
+            f"{antialiasing_grid_sampling.node_step}), affine residual "
+            f"{diag.affine_residual:.3g}, kernel "
+            f"{None if kernel_filter is None else kernel_filter.kernel.shape}"
+        )
+    if antialiasing is not None and trace_dir is not None:
+        path = write_antialiasing_trace(
+            trace_dir,
+            antialiasing,
+            antialiasing_grid_sampling,
+            kernel_filter,
+            antialiasing_diagnostics,
+        )
+        logger.info(f"Antialiasing trace written to {path}")
 
     try:
         for chunk_idx, (chunk_win, (win_read, win_rel)) in enumerate(
@@ -1662,6 +2128,7 @@ def basic_grid_resampling_chain(
                         support_policy=support_policy,
                         boundary_condition=boundary_condition,
                         trust_padding=trust_padding,
+                        kernel_filter=kernel_filter,
                         sma_out_mask_buffer=sma_w_mask_buffer,
                         logger_msg_prefix=f"Chunk {chunk_idx} - tile {ctile} - ",
                         logger=logger,
@@ -1694,6 +2161,7 @@ def basic_grid_resampling_chain(
                     support_policy=support_policy,
                     boundary_condition=boundary_condition,
                     trust_padding=trust_padding,
+                    kernel_filter=kernel_filter,
                     sma_out_mask_buffer=sma_w_mask_buffer,
                     logger_msg_prefix=f"Chunk {chunk_idx} - ",
                     logger=logger,

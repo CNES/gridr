@@ -28,6 +28,7 @@ counterparts.
 5. **Geometry masks** — using Shapely polygons as masks
 6. **Shift and window** — ``grid_shift`` and computation window
 7. **I/O and memory** — strips, tiles, logging
+8. **Antialiasing** — transition matrix estimation and traces
 
 .. toctree::
    :maxdepth: 1
@@ -41,3 +42,4 @@ counterparts.
    generated/grid_resampling_chain_005_geometry_masks
    generated/grid_resampling_chain_006_shift_and_window
    generated/grid_resampling_chain_007_io_memory
+   generated/grid_resampling_chain_008_antialiasing

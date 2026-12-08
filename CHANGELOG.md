@@ -62,6 +62,20 @@
 - Added `return_antialiasing_diagnostics`, which also returns the `GridAntialiasingDiagnostics`: `W`, its estimation, the
   affine residual of the grid, the filter and the diagnostics of the method.
 
+#### Grid Resampling: Antialiasing in the Chain
+
+*Module: `chain.grid_resampling_chain`*
+
+- Added the `antialiasing` and `antialiasing_matrix` arguments to `basic_grid_resampling_chain`, with the same values
+  as in `array_grid_resampling`. The filter is designed once, on the grid of the production window, before the strip
+  loop. Each tile reads its source window extended by the kernel margins and filters it: the output does not depend on
+  the strip and tile decomposition.
+- Added `antialiasing_grid_sampling`, an `AntialiasingGridSampling` that selects the grid nodes read to estimate `W`:
+  `scope` (`"global"` only for now) and `node_step`, one node out of `node_step` along each axis.
+- Added `trace_dir`. The chain writes the result of the design to this directory: `antialiasing.json` holds the
+  method, its parameters, the grid sampling, `W`, its estimation, the affine residual and the diagnostics of the
+  method; `antialiasing_kernel.tif` holds the applied kernel, in a local frame centered on the kernel.
+
 #### Filter: Lattice Functions
 
 *Module: `core.filter.lattice`*
@@ -143,6 +157,9 @@
 - Added tests of the `antialiasing` argument of `array_grid_resampling` (`test_grid_resampling_antialiasing.py`): same
   output as a source filtered upstream for several interpolators and boundary conditions, input mask, untrusted border,
   diagnostics and errors.
+- Added tests of the antialiasing arguments of `basic_grid_resampling_chain`
+  (`test_grid_resampling_chain_antialiasing.py`): same output as the core whatever the tiling, curved grid, grid partly
+  outside the source, node step with invalid nodes, input mask, untrusted border, trace files and errors.
 
 #### Documentation
 
@@ -153,6 +170,8 @@
   decimation by 4, the effect of each parameter and the two experimental options.
 - Added the user guide notebook `grid_resampling_008_antialiasing.ipynb`: antialiasing in a grid resampling, the
   diagnostics, the transition matrix, a user kernel and the effect on the output mask.
+- Added the user guide notebook `grid_resampling_chain_008_antialiasing.ipynb`: antialiasing in the chain, the grid
+  nodes used to estimate `W`, the trace files and the independence from the tiling.
 
 ### Changed
 
@@ -206,6 +225,8 @@
 - Renamed `grid_resampling_008_standalone_mode.ipynb` to `grid_resampling_009_standalone_mode.ipynb`.
 - Renamed `grid_resampling_009_pipeline_mode.ipynb` to `grid_resampling_010_pipeline_mode.ipynb`.
 - Updated `grid_resampling_009_standalone_mode.ipynb`: antialiasing step and safe window erosion.
+- Updated `grid_resampling_chain_000_overview.ipynb`: correspondence of the antialiasing arguments between the core
+  and the chain.
 
 #### Code Cleanup
 
