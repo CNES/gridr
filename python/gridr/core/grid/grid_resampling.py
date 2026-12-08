@@ -1175,14 +1175,15 @@ def apply_antialiasing_prefilter(
     array_in_mask: np.ndarray | None,
     safe_region: np.ndarray | None,
     kernel_filter: KernelFilter,
-) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """Convolve the padded source with an antialiasing prefilter.
 
     The source must already hold the margins of the kernel around the zone
-    read by the interpolator: the convolution reads zeros beyond the array,
-    which only reach those margins. A filtered sample is valid only if the
-    whole kernel support around it is valid. The invalid zones of the mask
-    grow by the kernel margins, and the safe region shrinks by them.
+    read by the interpolator. The convolution reads zeros beyond the array:
+    the samples within the kernel margins of its border are invalid, even
+    when the padding is trusted. A filtered sample is valid only if the whole
+    kernel support around it is valid. The invalid zones of the mask grow by
+    the kernel margins, and the safe region shrinks by them.
 
     Parameters
     ----------
@@ -1204,8 +1205,9 @@ def apply_antialiasing_prefilter(
     array_in : np.ndarray
         Filtered source, C-contiguous, with the shape of the input.
 
-    array_in_mask : np.ndarray or None
-        Mask of the filtered source, or None.
+    array_in_mask : np.ndarray
+        Mask of the filtered source. It is created when ``array_in_mask`` is
+        None, to invalidate the border of the array.
 
     safe_region : np.ndarray or None
         Safe region of the filtered source, or None when it vanishes.
@@ -1216,13 +1218,20 @@ def apply_antialiasing_prefilter(
     )
     array_in = np.ascontiguousarray(filtered.data)
 
-    if array_in_mask is not None:
-        # for now use a full support policy for mask
-        # TODO: let the fft_array_filter method manage the mask once it will be
-        # implemented
-        array_in_mask = minimum_filter(
-            array_in_mask, size=kernel.shape, mode="constant", cval=Validity.INVALID
+    if array_in_mask is None:
+        array_in_mask = np.full(array_in.shape[-2:], Validity.VALID, dtype=np.uint8)
+        # only the border is invalid: we can initialize a safe region and the whole
+        # array is safe before shrinking
+        safe_region = np.array(
+            [[0, array_in.shape[-2] - 1], [0, array_in.shape[-1] - 1]]
         )
+        
+    # for now use a full support policy for mask
+    # TODO: let the fft_array_filter method manage the mask once it will be
+    # implemented
+    array_in_mask = minimum_filter(
+        array_in_mask, size=kernel.shape, mode="constant", cval=Validity.INVALID
+    )
 
     if safe_region is not None:
         top, bottom, left, right = kernel_filter.margins()

@@ -167,6 +167,28 @@ class TestAntialiasing:
         valid = out_mask == 1
         np.testing.assert_allclose(out[valid], ref[valid], rtol=0, atol=1e-13)
 
+    def test_trusted_padding_outside_source(self):
+        """Outside the source, a trusted padding validates no more outputs than without filter."""
+        row, col = decimation_grid(3.0)
+        # the first rows target up to 20 rows above the source
+        grid = (row - 21.0, col)
+        kwargs = {"boundary_condition": "edge", "trust_padding": True}
+        _, mask = resample(SRC, grid, array_out_mask=True, **kwargs)
+        out, aa_mask = resample(
+            SRC, grid, array_out_mask=True, antialiasing=KERNEL, **kwargs
+        )
+        # mask with and without antialiasing must be the same
+        assert aa_mask[0, 0] == 0
+        np.testing.assert_array_equal(aa_mask, mask)
+        # the valid outputs must also hold the right values, up to the border: the
+        # reference filters a source padded far beyond the kernel margins. In that
+        # case no sample it reads comes from the internal zeros of the convolution
+        pad = 60
+        src_pad = prefilter(np.pad(SRC, pad, mode="edge"), boundary="none")
+        ref, _ = resample(src_pad, (grid[0] + pad, grid[1] + pad))
+        valid = aa_mask == 1
+        np.testing.assert_allclose(out[valid], ref[valid], rtol=0, atol=1e-13)
+
     def test_untrusted_border(self):
         """Without boundary condition, outputs near the source border are invalid."""
         grid = decimation_grid(3.0)
