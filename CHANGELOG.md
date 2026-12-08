@@ -208,6 +208,16 @@
 - The `check_boundaries` docstrings state the guarantee required when it is `False`, and that the result is undefined
   otherwise.
 
+#### Grid Resampling: Source Extent
+
+*Modules: `core.grid.grid_resampling`, `chain.grid_resampling_chain`*
+
+- Added `calculate_grid_metrics`, which computes the grid metrics of a target window, with the source bounds check.
+- `calculate_source_extent` takes `extra_margins`, added to the interpolator margins, and `grid_metrics`, computed
+  beforehand on the same grid and window. The standalone mode and the chain pass the antialiasing kernel margins
+  through `extra_margins` instead of computing the read window a second time.
+- Removed the unused `margin` argument of `basic_grid_resampling_array`.
+
 #### Testing
 
 *Module: `core::interp::gx_array_view_interp_test`*

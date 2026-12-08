@@ -91,10 +91,7 @@ from gridr.core.grid.grid_resampling import (
     get_array_padded_shape,
     resolve_mask_strategy,
 )
-from gridr.core.grid.grid_utils import (
-    array_shift_grid_coordinates,
-    read_win_from_grid_metrics,
-)
+from gridr.core.grid.grid_utils import array_shift_grid_coordinates
 from gridr.core.interp.bspline_prefiltering import (
     array_bspline_prefiltering,
     array_bspline_prefiltering_mask_safe_win,
@@ -668,7 +665,6 @@ def basic_grid_resampling_array(
     array_src_geometry_origin: tuple[float, float] | None,
     array_src_geometry_pair: tuple[GeometryType | None, GeometryType | None] | None,
     oversampled_grid_win: np.ndarray,
-    margin: np.ndarray,
     sma_out_buffer: SharedArray,
     out_win: np.ndarray,
     nodata_out: int | float | None,
@@ -779,12 +775,6 @@ def basic_grid_resampling_array(
         Target window for resampling, defined in full-resolution
         coordinates, relative to the local origin of `grid_arr`.
 
-    margin : numpy.ndarray
-        Pixel margin to apply when computing the minimal read window
-        from `array_src_ds`, ensuring context for resampling (e.g., for
-        kernels). Format:
-        ``[[top_margin, bottom_margin], [left_margin, right_margin]]``.
-
     sma_out_buffer : SharedArray or numpy.ndarray
         Output array (or shared memory buffer) where resampled values
         will be written.
@@ -857,9 +847,9 @@ def basic_grid_resampling_array(
     image (`array_src_ds`), this method calls
     `array_compute_resampling_grid_geometries` on the minimal
     low-resolution grid window that completely contains the target
-    full-resolution window. The provided `margin` parameter is also
-    incorporated into this calculation to ensure sufficient data
-    coverage.
+    full-resolution window. The interpolator margins, and the kernel
+    margins of `kernel_filter` when given, are incorporated into this
+    calculation to ensure sufficient data coverage.
 
     The method writes the resampled output to a shared memory array
     (`sma_out_buffer`), using `out_win` to specify the target writing
@@ -926,26 +916,11 @@ def basic_grid_resampling_array(
         grid_mask=grid_mask_arr,
         grid_mask_valid_value=grid_mask_in_unmasked_value,
         win=oversampled_grid_win,
+        extra_margins=None if kernel_filter is None else kernel_filter.margins(),
         safecheck_src_boundaries=SAFECHECK_SOURCE_BOUNDARIES,
         logger_msg_prefix=logger_msg_prefix,
         logger=logger,
     )
-
-    # TODO: calculate_source_extent should know all the margins, here we
-    # recompute margin - think of a better design !
-    if array_src_win_read is not None and kernel_filter is not None:
-        # The source window must also hold the margins of the antialiasing
-        # kernel
-        margins = np.asarray(interp.total_margins()).reshape((2, 2))
-        margins = margins + np.asarray(kernel_filter.margins()).reshape((2, 2))
-        array_src_win_read, array_src_win_marged, pad = read_win_from_grid_metrics(
-            grid_metrics=_grid_metrics,
-            array_src_profile_2d=array_src_profile_2d,
-            margins=margins,
-            logger=logger,
-            logger_msg_prefix=logger_msg_prefix,
-        )
-        DEBUG(f"Source window widened for antialiasing : {array_src_win_read}")
 
     if array_src_win_read is not None:
         # if array_src_win_read is not None then pad is not None too
@@ -1879,13 +1854,6 @@ def basic_grid_resampling_chain(
     logger.debug(f"Initializing interpolator {interp.shortname()}")
     interp.initialize()
 
-    # Computing total required margins
-    # (top, bottom, left, right)
-    # TODO: margin is passed but not used by the basic_grid_resampling_array
-    # the fix requires change in calculate_source_extent in core.
-    margin = np.asarray(interp.total_margins()).reshape((2, 2))
-    logger.debug(f"Required margins for interpolator {interp.shortname()} : {margin}")
-
     # Resolve the antialiasing filter once, so that every tile uses the same one
     # TODO: only the global scope is implemented - test scope once other modes are
     # implemented.
@@ -2121,7 +2089,6 @@ def basic_grid_resampling_chain(
                         array_src_geometry_origin=array_src_geometry_origin,
                         array_src_geometry_pair=array_src_geometry_pair,
                         oversampled_grid_win=ctile_grid_win,
-                        margin=margin,
                         sma_out_buffer=sma_w_array_buffer,
                         out_win=ctile_win,
                         nodata_out=nodata_out,
@@ -2154,7 +2121,6 @@ def basic_grid_resampling_chain(
                     array_src_geometry_origin=array_src_geometry_origin,
                     array_src_geometry_pair=array_src_geometry_pair,
                     oversampled_grid_win=win_rel,
-                    margin=margin,
                     sma_out_buffer=sma_w_array_buffer,
                     out_win=cslices_as_win,
                     nodata_out=nodata_out,

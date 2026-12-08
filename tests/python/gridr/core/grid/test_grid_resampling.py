@@ -24,6 +24,8 @@ from gridr.core.grid.grid_resampling import (  # standalone_preprocessing, TODO
     ResamplingMaskStrategy,
     apply_mask_strategy,
     array_grid_resampling,
+    calculate_grid_metrics,
+    calculate_source_extent,
     check_mask_strategy,
     get_array_padded_shape,
     resolve_mask_strategy,
@@ -262,6 +264,49 @@ class TestGridResampling:
         assert result.flags["C_CONTIGUOUS"]
         assert result.dtype == array_src.dtype
         assert np.array_equal(result, np_padded)
+
+    @staticmethod
+    def source_extent_kwargs():
+        """Arguments of calculate_source_extent for a decimation inside the source."""
+        i, j = np.mgrid[0:10, 0:12]
+        return {
+            "interp": get_interpolator("cubic"),
+            "array_in": np.zeros((40, 50)),
+            "grid_row": 3.0 * i + 1.0,
+            "grid_col": 3.0 * j + 2.0,
+            "grid_resolution": (1, 1),
+            "grid_nodata": None,
+            "grid_mask": None,
+        }
+
+    def test_source_extent_extra_margins(self):
+        """Extra margins widen the margined window, the read window and the padding."""
+        kwargs = self.source_extent_kwargs()
+        _, marged, _, _ = calculate_source_extent(**kwargs)
+        read, marged_x, pad, _ = calculate_source_extent(
+            **kwargs, extra_margins=(3, 4, 5, 6)
+        )
+        np.testing.assert_array_equal(marged_x - marged, [[-3, 4], [-5, 6]])
+        np.testing.assert_array_equal(read, np.clip(marged_x, 0, [[39], [49]]))
+        np.testing.assert_array_equal(pad, np.abs(marged_x - read))
+
+    def test_source_extent_given_metrics(self):
+        """Given grid metrics give the extent computed from the grid."""
+        kwargs = self.source_extent_kwargs()
+        metrics = calculate_grid_metrics(
+            grid_row=kwargs["grid_row"],
+            grid_col=kwargs["grid_col"],
+            grid_resolution=(1, 1),
+            grid_nodata=None,
+            grid_mask=None,
+        )
+        expected = calculate_source_extent(**kwargs, extra_margins=(3, 4, 5, 6))
+        result = calculate_source_extent(
+            **kwargs, extra_margins=(3, 4, 5, 6), grid_metrics=metrics
+        )
+        for res, exp in zip(result[:3], expected[:3], strict=True):
+            np.testing.assert_array_equal(res, exp)
+        assert result[3] is metrics
 
     # ---------------------------------------------------------------------------
     # Test resolve_mask_strategy
