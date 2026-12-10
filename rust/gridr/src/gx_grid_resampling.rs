@@ -382,6 +382,7 @@ where
 /// - `node2`: Index of the top-right corner of the mesh.
 /// - `node3`: Index of the bottom-right corner of the mesh.
 /// - `node4`: Index of the bottom-left corner of the mesh.
+/// - `node_col_step`: Index step between two columns. It may be 1 or 0 (in case of a vertical degenerated mesh)
 /// - `grid_nrow`: Total number of rows in the parent source grid.
 /// - `grid_ncol`: Total number of columns in the parent source grid.
 /// - `grid_row_oversampling`: The grid's oversampling for rows.
@@ -411,6 +412,7 @@ pub struct GridMesh<'a> {
     node2: usize,
     node3: usize,
     node4: usize,
+    node_col_step: usize,
     grid_nrow: usize,
     grid_ncol: usize,
     grid_row_oversampling: usize,
@@ -492,6 +494,7 @@ impl<'a> GridMesh<'a> {
             node2: node1 + node_col_step,
             node3: node1 + node_row_step + node_col_step,
             node4: node1 + node_row_step,
+            node_col_step: node_col_step,
             grid_nrow: grid_nrow,
             grid_ncol: grid_ncol,
             grid_row_oversampling: grid_row_oversampling,
@@ -590,6 +593,8 @@ impl<'a> GridMesh<'a> {
     ///
     /// Updates the corner node indices to match the new row at the same column offset
     /// defined by `window_src.start_col`.
+    /// If the window holds a single grid column, the mesh stays collapsed to a vertical
+    /// line.
     /// If the current row is the last row in the grid, the mesh is collapsed vertically,
     /// so that the bottom row nodes are set equal to the top row ones.
     ///
@@ -600,9 +605,9 @@ impl<'a> GridMesh<'a> {
     pub fn next_src_row(&mut self, grid_row_idx: usize) {
         let node1 = grid_row_idx * self.grid_ncol + self.window_src.start_col;
         self.node1 = node1;
-        self.node2 = node1 + 1;
+        self.node2 = node1 + self.node_col_step;
         self.node4 = node1 + self.grid_ncol;
-        self.node3 = self.node4 + 1;
+        self.node3 = self.node4 + self.node_col_step;
         
         // If on the last row, collapse the mesh to a horizontal line
         if grid_row_idx == self.grid_nrow - 1 {
@@ -2459,7 +2464,79 @@ mod gx_grid_resampling_test {
         assert!(window.size() == 1);
         assert!(data_out_win[0] == data_in[(nrow_in-1)*ncol_in + ncol_in - 1]);
     }
-    
+
+    /// Windows holding only the last full resolution row or column of an oversampled
+    /// grid must not read past the grid.
+    #[test]
+    fn test_array1_grid_resampling_oversampled_last_row_col_window() {
+        let interp = GxOptimizedBicubicInterpolator::new(&GxArrayViewInterpolatorNoArgs{});
+        let oversampling = 4;
+        let nrow_grid = 6;
+        let ncol_grid = 5;
+        let nrow_out = (nrow_grid - 1) * oversampling + 1;
+        let ncol_out = (ncol_grid - 1) * oversampling + 1;
+        let nrow_in = nrow_out + 4;
+        let ncol_in = ncol_out + 4;
+
+        let mut data_in = vec![0.0; nrow_in * ncol_in];
+        for irow in 0..nrow_in {
+            for icol in 0..ncol_in {
+                data_in[irow * ncol_in + icol] = 1.0 + 2.0 * icol as f64 + 3.0 * irow as f64;
+            }
+        }
+        // Translation by 2, so that the stencil stays inside the source
+        let mut grid_row = vec![0.0; nrow_grid * ncol_grid];
+        let mut grid_col = vec![0.0; nrow_grid * ncol_grid];
+        for irow in 0..nrow_grid {
+            for icol in 0..ncol_grid {
+                grid_row[irow * ncol_grid + icol] = (irow * oversampling + 2) as f64;
+                grid_col[irow * ncol_grid + icol] = (icol * oversampling + 2) as f64;
+            }
+        }
+        let array_in = GxArrayView::new(&data_in, 1, nrow_in, ncol_in);
+        let array_grid_row_in = GxArrayView::new(&grid_row, 1, nrow_grid, ncol_grid);
+        let array_grid_col_in = GxArrayView::new(&grid_col, 1, nrow_grid, ncol_grid);
+        let grid_checker = NoCheckGridMeshValidator{};
+
+        let windows = [
+            GxArrayWindow{start_row: nrow_out - 1, end_row: nrow_out - 1, start_col: 0, end_col: ncol_out - 1},
+            GxArrayWindow{start_row: 0, end_row: nrow_out - 1, start_col: ncol_out - 1, end_col: ncol_out - 1},
+        ];
+        for window in windows.iter() {
+            let mut data_out_win = vec![0.0; window.size()];
+            let mut array_out_win = GxArrayViewMut::new(&mut data_out_win, 1, window.height(), window.width());
+            let _ = array1_grid_resampling::<f64, f64, f64, GxOptimizedBicubicInterpolator, NoCheckGridMeshValidator>(&interp,
+                    &grid_checker,
+                    &array_in,
+                    &array_grid_row_in,
+                    &array_grid_col_in,
+                    oversampling,
+                    oversampling,
+                    &mut array_out_win,
+                    0.,
+                    None,
+                    None,
+                    None,
+                    Some(window),
+                    None,
+                    None,
+                    None,
+                    true,
+                    SupportPolicy::Effective,
+                    );
+            for irow in 0..window.height() {
+                for icol in 0..window.width() {
+                    let src_row = window.start_row + irow + 2;
+                    let src_col = window.start_col + icol + 2;
+                    let expected = data_in[src_row * ncol_in + src_col];
+                    let value = data_out_win[irow * window.width() + icol];
+                    assert!((value - expected).abs() < 1e-9,
+                        "window {:?}: ({}, {}) gives {} instead of {}", window, irow, icol, value, expected);
+                }
+            }
+        }
+    }
+
     /// This test aims to check the respect of the output windowing 
     #[test]
     fn test_array1_grid_resampling_optimized_bicubic_identity_output_window() {

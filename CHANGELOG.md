@@ -247,6 +247,14 @@
 
 ### Fixed
 
+#### Grid Resampling:
+
+*Module: `core::gx_gridr_resampling.rs`*
+
+- GridMesh::new collapses the mesh to a vertical line when the window holds a single grid column, but next_src_row set
+  the right nodes to node + 1 on each new row. On the last grid column of an oversampled grid, this read past the end
+  of the grid and panicked. The right column step is kept as a structure field and used for next_src_row computation.
+
 #### Interpolation: nearest neighbor
 
 *Module: `core::interp::gx_nearest_kernel`*

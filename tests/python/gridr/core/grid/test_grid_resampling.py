@@ -308,6 +308,25 @@ class TestGridResampling:
             np.testing.assert_array_equal(res, exp)
         assert result[3] is metrics
 
+    @pytest.mark.parametrize("win", [[[44, 44], [0, 52]], [[0, 44], [52, 52]]])
+    def test_last_row_col_window(self, win):
+        """A last row or column window of an oversampled grid gives the full output."""
+        src = np.random.default_rng(0).random((150, 170))
+        i, j = np.mgrid[0:12, 0:14] * 4
+        kwargs = {
+            "interp": "cubic",
+            "array_in": src,
+            "grid_row": 3.0 * i + 4.0,
+            "grid_col": 3.0 * j + 4.0,
+            "grid_resolution": (4, 4),
+            "array_out": None,
+        }
+        full, _ = array_grid_resampling(**kwargs)
+        out, _ = array_grid_resampling(**kwargs, win=np.array(win))
+        rows, cols = slice(win[0][0], win[0][1] + 1), slice(win[1][0], win[1][1] + 1)
+        expected = full[rows, cols]
+        np.testing.assert_array_equal(out.reshape(expected.shape), expected)
+
     # ---------------------------------------------------------------------------
     # Test resolve_mask_strategy
     # ---------------------------------------------------------------------------
