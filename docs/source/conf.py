@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 project = "GridR"
 copyright = "2026, Cnes"
 author = "CNES"
-release = "0.8.0.dev"
+release = "0.8.0"
 contact_email = "gridr-cnes@cnes.fr"
 
 rst_prolog = """

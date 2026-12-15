@@ -645,6 +645,14 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--bench-file",
+        type=Path,
+        help=(
+            "With --inject-bench: file copied over benches/interp.rs of the "
+            "worktree, for a ref whose API differs from the current tree."
+        ),
+    )
+    parser.add_argument(
         "--inject-bench",
         action="store_true",
         help=(
@@ -755,6 +763,15 @@ def main() -> None:
         try:
             if args.inject_bench:
                 inject_benches(source.rust_workspace)
+                # Lock of the current tree: same criterion dependency tree.
+                shutil.copy2(
+                    RUST_WORKSPACE / "Cargo.lock", source.rust_workspace / "Cargo.lock"
+                )
+                if args.bench_file:
+                    shutil.copy2(
+                        args.bench_file,
+                        source.rust_workspace / BENCH_CRATE / "benches" / "interp.rs",
+                    )
                 source.bench_injected = True
             elif not (source.rust_workspace / BENCH_CRATE / "benches").is_dir():
                 sys.exit(

@@ -5,17 +5,19 @@ repos:
     name: end-of-file-fixer
     language: system
     entry: end-of-file-fixer
+    types: [text]
     
   - id: check-added-large-files
     name: check-added-large-files
     language: system
     entry: check-added-large-files
-    exclude: ^benchmarks/results/pytest/.*\.json$
+    exclude: ^benchmarks/results/.*\.json$
     
   - id: mixed-line-ending
     name: mixed-line-ending
     language: system
     entry: mixed-line-ending
+    types: [text]
     args: [--fix=lf]
   
   - id: ruff-check

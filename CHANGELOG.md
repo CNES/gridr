@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.8.0] - 2026-12-15
 
 ### ⚠️ Breaking Changes
 

@@ -79,8 +79,8 @@ else
 	NUMPY_VERSION_TAG = "_numpy$(NUMPY_VERSION)"
 endif
 
-GLIBC_VERSION := $(shell ldd --version | head -n1 | sed 's/(.*)//' | grep -o '[0-9]*\.[0-9]*')
-MANYLINUX_GLIBC_TAG := manylinux_2_$(shell echo $(GLIBC_VERSION) | cut -d. -f2)
+#GLIBC_VERSION := $(shell ldd --version | head -n1 | sed 's/(.*)//' | grep -o '[0-9]*\.[0-9]*')
+#MANYLINUX_GLIBC_TAG := manylinux_2_$(shell echo $(GLIBC_VERSION) | cut -d. -f2)
 
 ifndef BUILD_DIST_OUTDIR
 	BUILD_DIST_OUTDIR = "dist_$(PYTHON_VERSION_CUR)${NUMPY_VERSION_TAG}"
@@ -116,10 +116,10 @@ RUST_SOURCES := $(shell find $(GRIDR_RUST_WORKSPACE_PATH)/gridr-py/src $(GRIDR_R
                 $(GRIDR_RUST_PYAPI_CRATE_PATH)/Cargo.toml \
                 $(GRIDR_RUST_WORKSPACE_PATH)/gridr/Cargo.toml
 
-.PHONY: info
-info:
-	@echo "glibc version: $(GLIBC_VERSION)"
-	@echo "manylinux tag: $(MANYLINUX_GLIBC_TAG)"
+#.PHONY: info
+#info:
+#	@echo "glibc version: $(GLIBC_VERSION)"
+#	@echo "manylinux tag: $(MANYLINUX_GLIBC_TAG)"
 
 ################ MAKE targets by sections ######################
 
@@ -235,7 +235,8 @@ build: $(GRIDR_VENV_SENTINEL) clean-build ## build package
 	@echo "Build python package"
 	@DIST_EXTRA_CONFIG=${BUILD_EXTRA_CONFIG} $(GRIDR_VENV)/bin/python -m build --outdir $(BUILD_DIST_OUTDIR)
 	@echo "Set wheel for manylinux base on glibc version"
-	@$(GRIDR_VENV)/bin/auditwheel repair $(BUILD_DIST_OUTDIR)/*.whl --plat $(MANYLINUX_GLIBC_TAG)_x86_64 -w $(BUILD_DIST_OUTDIR)_fixed/
+	@$(GRIDR_VENV)/bin/auditwheel repair $(BUILD_DIST_OUTDIR)/*.whl --plat auto -w $(BUILD_DIST_OUTDIR)_fixed/
+	#@$(GRIDR_VENV)/bin/auditwheel repair $(BUILD_DIST_OUTDIR)/*.whl --plat $(MANYLINUX_GLIBC_TAG)_x86_64 -w $(BUILD_DIST_OUTDIR)_fixed/
 
 # Create NOTICE
 .PHONY: check-licenses
