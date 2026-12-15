@@ -70,7 +70,7 @@ jobs:
             cibw_platform: macos
             cibw_archs: x86_64
             rustflags: '-C target-feature=+avx2,+fma'
-          - os: macos-14     # Apple Silicon (arm64) GitHub-hosted runner image
+          - os: macos-15     # Apple Silicon (arm64) GitHub-hosted runner image
             cibw_platform: macos
             cibw_archs: arm64
             rustflags: ''    # no AVX2/FMA on arm64
