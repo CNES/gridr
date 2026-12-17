@@ -11,7 +11,7 @@ authors = [ {name="CNES", email="gridr-cnes@cnes.fr"} ]
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -22,11 +22,10 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",    
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Rust",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
@@ -84,7 +83,9 @@ select = [
   "NPY",     # numpy rules
   "RUF",     # ruff rules
 ]
-ignore = []
+ignore = [
+  "UP040", # TODO: fix the rule in code
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 27

@@ -22,7 +22,6 @@ Grid resampling
 
 # pylint: disable=C0413
 import logging
-import sys
 import warnings
 from typing import Any, NamedTuple
 
@@ -64,15 +63,6 @@ from gridr.core.interp.interpolator import (
 from gridr.core.utils.array_pad import pad_inplace
 from gridr.core.utils.array_utils import ArrayProfile
 from gridr.core.utils.array_window import window_indices
-
-PY311 = sys.version_info >= (3, 11)
-
-if PY311:
-    from typing import Self
-else:
-    from typing_extensions import Self  # noqa: F401
-# pylint: enable=C0413
-
 
 F64_F64_F64 = (np.dtype("float64"), np.dtype("float64"), np.dtype("float64"))
 

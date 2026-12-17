@@ -2,7 +2,11 @@
 # ============================================================================
 # EXTERNAL VARIABLES
 # ============================================================================ 
-# NUMPY_VERSION : set to force numpy version
+# UV_PYTHON : python interpreter used by uv 
+# GRIDR_UV_SYNC_ARGS : extra arguments of uv sync
+# GRIDR_UV_LOCK_MODE : --locked (default) or --frozen
+# Mirror settings, token, certificates belong to uv user config or to the CI
+# variables ; they do not belong here !
 # GRIDR_SPHINX_BUILD_PATH : set sphinx output path
 # GRIDR_DOC_FIGURES_MODE : mode of build-doc-figures (all, stale or check)
 # BUILD_DIST_OUTDIR
@@ -35,6 +39,7 @@ GRIDR_RUST_PYAPI_CRATE_PATH := $(ROOT_DIR)rust/gridr-py
 # a symbolic link to the target path
 GRIDR_LIBGRIDR_SO_BUILD_TARGET := $(GRIDR_RUST_WORKSPACE_PATH)/target/release/lib_libgridr.so
 GRIDR_LIBGRIDR_SO_PYTEST_TARGET := $(GRIDR_PYTHON_PATH)/cdylib/_libgridr.so
+GRIDR_LIBGRIDR_SO_PYTEST_TARGET_EXT := $(GRIDR_PYTHON_PATH)/cdylib/_libgridr.*.so
 
 GRIDR_LIBGRIDR_DOC_BUILD_PATH := $(GRIDR_RUST_WORKSPACE_PATH)/target/doc
 
@@ -171,6 +176,7 @@ $(GRIDR_LIBGRIDR_SO_BUILD_TARGET): $(GRIDR_VENV_SENTINEL) $(RUST_SOURCES) | chec
 # It is recreated whenever the .so is rebuilt (i.e. newer than the symlink).
 $(GRIDR_LIBGRIDR_SO_PYTEST_TARGET): $(GRIDR_LIBGRIDR_SO_BUILD_TARGET)
 	@echo "Updating pytest symlink..."
+	@rm -f "$(GRIDR_LIBGRIDR_SO_PYTEST_TARGET_EXT)"
 	@rm -f "$(GRIDR_LIBGRIDR_SO_PYTEST_TARGET)"
 	@ln -s $(GRIDR_LIBGRIDR_SO_BUILD_TARGET) $(GRIDR_LIBGRIDR_SO_PYTEST_TARGET)
 

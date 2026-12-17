@@ -77,15 +77,17 @@ variables:
 
     # Definition des variables pour la definition de l'image a utiliser pour la creation du venv, build et test.
     # L'image est definie par : "rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}"
-    TAG_IMAGE_RUST_VERSION: "1.97.1"
-    TAG_IMAGE_PYTHON_VERSION_314: "3.14.7"
-    TAG_IMAGE_PYTHON_VERSION_312: "3.12.14"
-    TAG_IMAGE_PYTHON_VERSION_311: "3.11.16"
-    TAG_IMAGE_PYTHON_VERSION_310: "3.10.21"
+    TAG_IMAGE_RUST_VERSION: "1.100.1"
+    TAG_IMAGE_PYTHON_VERSION_315: "3.15.3"
+    TAG_IMAGE_PYTHON_VERSION_314: "3.14.11"
+    TAG_IMAGE_PYTHON_VERSION_313: "3.13.18"
+    TAG_IMAGE_PYTHON_VERSION_312: "3.12.16"
+    #TAG_IMAGE_PYTHON_VERSION_311: "3.11.16"
+    #TAG_IMAGE_PYTHON_VERSION_310: "3.10.21"
     TAG_IMAGE_OS: "rockylinux8-minimal"
     
-    TAG_IMAGE_PYTHON_DEFAULT_VERSION: "3.12.14"
-    TAG_IMAGE_RUST_DEFAULT_VERSION: "1.97.1"
+    TAG_IMAGE_PYTHON_DEFAULT_VERSION: "3.12.16"
+    TAG_IMAGE_RUST_DEFAULT_VERSION: "1.100.1"
     # Set the numpy version (temp)
     NUMPY_VERSION_MIN: "2.0.2"
 
@@ -142,17 +144,14 @@ variables:
     #PIP_INDEX_ARTEMIS_CONTRIB_URL: "https://${ARTIFACTORY_USER}:${ARTIFACTORY_TOKEN}@${ARTIFACTORY_HOST}/artifactory/api/pypi/${ARTIFACTORY_ARTEMIS_CONTRIB_PIP}/simple"
     # Construction des arguments pour PIP
 
-
-
 rust_python_init:
     stage: init
     parallel:
         matrix:
-          - TAG_IMAGE_PYTHON_VERSION: "3.14.7"
-          - TAG_IMAGE_PYTHON_VERSION: "3.12.14"
-          - TAG_IMAGE_PYTHON_VERSION: "3.11.16"
-          - TAG_IMAGE_PYTHON_VERSION: "3.10.21"
-            NUMPY_VERSION: "2.0.2"
+          - TAG_IMAGE_PYTHON_VERSION: "3.15.3"
+          - TAG_IMAGE_PYTHON_VERSION: "3.14.11"
+          - TAG_IMAGE_PYTHON_VERSION: "3.13.18"
+          - TAG_IMAGE_PYTHON_VERSION: "3.12.16"
     # Utilisation de l'image rust_python generee specifiquement
     image: ${ARTIFACTORY_RUST_PYTHON_IMAGE_URL}/rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}
     variables:
@@ -220,11 +219,10 @@ pytest:
     #image: ${ARTIFACTORY_URL}/rust:1.79.0-bookworm
     parallel:
         matrix:
-          - TAG_IMAGE_PYTHON_VERSION: "3.14.7"
-          - TAG_IMAGE_PYTHON_VERSION: "3.12.14"
-          - TAG_IMAGE_PYTHON_VERSION: "3.11.16"
-          - TAG_IMAGE_PYTHON_VERSION: "3.10.21"
-            NUMPY_VERSION: "2.0.2"
+          - TAG_IMAGE_PYTHON_VERSION: "3.15.3"
+          - TAG_IMAGE_PYTHON_VERSION: "3.14.11"
+          - TAG_IMAGE_PYTHON_VERSION: "3.13.18"
+          - TAG_IMAGE_PYTHON_VERSION: "3.12.16"
     image: ${ARTIFACTORY_RUST_PYTHON_IMAGE_URL}/rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}
     needs: 
         - rust_python_init
@@ -278,7 +276,7 @@ pylint_analysis:
     # Debian 11 : python 3.9
     parallel:
         matrix:
-          - TAG_IMAGE_PYTHON_VERSION: "3.12.14"
+          - TAG_IMAGE_PYTHON_VERSION: "3.12.16"
     image: ${ARTIFACTORY_RUST_PYTHON_IMAGE_URL}/rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}
     needs: 
         - rust_python_init
@@ -344,11 +342,10 @@ package-build:
     # Debian 11 : python 3.9
     parallel:
         matrix:
-          - TAG_IMAGE_PYTHON_VERSION: "3.14.7"
-          - TAG_IMAGE_PYTHON_VERSION: "3.12.14"
-          - TAG_IMAGE_PYTHON_VERSION: "3.11.16"
-          - TAG_IMAGE_PYTHON_VERSION: "3.10.21"
-            NUMPY_VERSION: "2.0.2"
+          - TAG_IMAGE_PYTHON_VERSION: "3.15.3"
+          - TAG_IMAGE_PYTHON_VERSION: "3.14.11"
+          - TAG_IMAGE_PYTHON_VERSION: "3.13.18"
+          - TAG_IMAGE_PYTHON_VERSION: "3.12.16"
     image: ${ARTIFACTORY_RUST_PYTHON_IMAGE_URL}/rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}
     needs: 
         - rust_python_init

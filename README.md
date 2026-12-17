@@ -12,7 +12,7 @@
 <h4>Geometric and Radiometric Image Data Resampling</h4>
 
 
-[![Python](https://img.shields.io/badge/python-v3.10+-blue.svg)](https://www.python.org/downloads/release/python-3100/)
+[![Python](https://img.shields.io/badge/python-v3.12+-blue.svg)](https://www.python.org/downloads/release/python-3120/)
 [![minimum rustc 1.85.1](https://img.shields.io/badge/rustc-1.85.1+-blue?logo=rust)](https://rust-lang.github.io/rfcs/2495-min-rust-version.html)
 [![minimum pyo3 0.29.2](https://img.shields.io/badge/pyo3-0.29.2+-green?logo=rust)](https://github.com/PyO3/pyo3)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-orange.svg)](CONTRIBUTING.md)

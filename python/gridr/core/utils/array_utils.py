@@ -21,8 +21,7 @@ Array utils module
 """
 
 # pylint: disable=C0413
-import sys
-from typing import Any, Literal, NoReturn
+from typing import Any, Literal, NoReturn, Self
 
 import numpy as np
 import rasterio
@@ -42,14 +41,6 @@ from gridr.cdylib import (
     py_array1_replace_i8,
     py_array1_replace_u8,
 )
-
-PY311 = sys.version_info >= (3, 11)
-
-if PY311:
-    from typing import Self
-else:
-    from typing_extensions import Self
-# pylint: enable=C0413
 
 
 def array_replace(
