@@ -24,4 +24,4 @@ build:
       html:
         - echo "Building HTML"
         - mkdir -p $READTHEDOCS_OUTPUT/html/
-        - GRIDR_SPHINX_BUILD_PATH=${READTHEDOCS_OUTPUT} make build-sphinx-doc
+        - GRIDR_SPHINX_BUILD_PATH=${READTHEDOCS_OUTPUT} UV_PYTHON=3.12 make build-sphinx-doc
