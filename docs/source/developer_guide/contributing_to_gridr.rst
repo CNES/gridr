@@ -16,7 +16,8 @@ Read also `GRIDR Contribution guide <https://www.github.com/CNES/gridr/tree/main
 Developer Install
 =================
 
-We recommend to use a `virtualenv` environment, so that `GRIDR` do not interfere with other packages installed on your system.
+GRIDR uses `uv <https://docs.astral.sh/uv/>`_ to manage the Python environment and ``cargo`` to build the rust native library.
+Install both before you start.
 
 * Clone GRIDR repository from GitHub :
 
@@ -25,6 +26,106 @@ We recommend to use a `virtualenv` environment, so that `GRIDR` do not interfere
     git clone https://github.com/CNES/gridr.git
     cd gridr
     make venv
+
+``make venv`` creates the virtual environment in ``venv/venv_py<X.Y>`` and installs the locked dependencies of ``uv.lock``.
+
+The name holds the Python version, making it possible to have several versions living side by side.
+Select the version with ``UV_PYTHON`` (mandatory), for example ``UV_PYTHON=3.15 make venv``.
+
+GRIDR itself is not installed withing the virtual environment. The tests and the documentation use the library built by ``make build-rust``.
+
+Python environment and uv.lock
+==============================
+
+Dependency groups
+-----------------
+The runtime dependencies are in the ``[project]`` table of ``pyproject.toml``.
+The development tools are in dependency groups of the same file:
+
+* ``dev``: pytest, pre-commit and ruff.
+* ``lint``: pylint and its plugins.
+* ``docs``: Sphinx, Jupyter and the plotting libraries.
+* ``build``: auditwheel.
+* ``bench``: benchmark and regression test tools.
+* ``notice``: pip-licenses, used only by ``make check-licenses``.
+
+``make venv`` installs all the groups except ``notice``.
+
+To install fewer groups, or to choose the Python interpreter, set a variable:
+
+.. code-block:: console
+
+    GRIDR_UV_SYNC_ARGS="--no-default-groups --group dev" make venv
+    UV_PYTHON=3.13 make venv
+
+The lock file
+-------------
+``uv.lock`` holds the exact version of every package, for all supported platforms and Python versions.
+It also holds the version of GRIDR itself.
+It is committed with the code and never edited by hand.
+
+``make venv`` fails if ``uv.lock`` does not match ``pyproject.toml``.
+In that case, run ``make lock`` and commit the result.
+
+Add or change a dependency
+--------------------------
+Edit ``pyproject.toml``, or use ``uv add``.
+Then update the lock and commit both files together:
+
+.. code-block:: console
+
+    make lock
+    git add pyproject.toml uv.lock
+
+Update the locked versions
+--------------------------
+To move all packages to their latest allowed versions:
+
+.. code-block:: console
+
+    make lock-upgrade
+
+To move one package only, use ``uv lock --upgrade-package <name>``.
+Review the diff of ``uv.lock``, run ``make test`` and commit it alone, with a message like ``build: update uv.lock``.
+
+Release
+-------
+The release commit changes the version in ``pyproject.toml``.
+Run ``make lock`` after the change and commit ``uv.lock`` with it.
+The release workflow runs ``make lock-check`` and stops if the lock is outdated.
+
+Package index
+-------------
+``uv.lock`` holds the PyPI index and the PyPI file URLs.
+It must be the same on every site: GitHub, GitLab and your machine.
+Do not put a mirror in it.
+``make lock`` refuses to run when ``UV_DEFAULT_INDEX`` or ``UV_INDEX_URL`` is set.
+It also fails when the lock holds a URL that is not a PyPI URL.
+``make lock-check`` runs the same test.
+
+If your network uses a PyPI mirror, declare it as a uv *proxy index*.
+uv then looks up and downloads packages from the mirror, and the lock keeps the PyPI URLs.
+This uv feature is in preview and needs uv 0.13.16 or later.
+The project sets ``required-version`` for that reason: older versions ignore the settings without any error.
+
+Put the mirror settings in your user file ``~/.config/uv/uv.toml``, not in the repository:
+
+.. code-block:: toml
+
+    preview-features = ["proxy-index"]
+    system-certs = true
+
+    [[proxy-index]]
+    name = "mirror"
+    url = "https://mirror.example.org/pypi/simple/"
+    artifact-base-url = "https://mirror.example.org/pypi/packages/"
+    proxy-for = "https://pypi.org/simple/"
+
+The file path of a package must be the same after ``artifact-base-url`` as on PyPI.
+The credentials come from ``UV_INDEX_MIRROR_USERNAME`` and ``UV_INDEX_MIRROR_PASSWORD``, where ``MIRROR`` is the proxy name.
+
+Alternatively you can set the same values as environment variables:
+``UV_PREVIEW_FEATURES``, ``UV_PROXY_INDEX``, ``UV_PROXY_INDEX_MIRROR_PROXY_FOR`` and ``UV_PROXY_INDEX_MIRROR_ARTIFACT_BASE_URL``.
 
 
 Coding guide
@@ -47,10 +148,8 @@ Here are some rules to apply when developing a new functionality:
 Pre-commit validation
 =====================
 
-A pre-commit validation is installed with code quality tools (see below).
-It is installed automatically by `make venv` command.
-
-Here is the way to install it manually:
+A pre-commit validation can be installed with code quality tools (see below).
+It is not installed by `make venv`: install it once in your clone, with the virtual environment active.
 
 .. code-block:: console
 

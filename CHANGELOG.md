@@ -1,4 +1,16 @@
 # CHANGELOG
+ 
+## [Unreleased]
+
+### ⚠️ Breaking Changes
+
+- **Python version (Python)**: the minimum Python version is raised from 3.10 to 3.12. The abi3 wheels target `cp312`.
+
+### Build & Tooling
+
+- **uv**: the development environment is now managed with uv. `uv.lock` is committed and `make venv` installs it.
+  The dependency groups of `pyproject.toml` replace `requirements_dev.txt`. See the developer guide.
+- **CI**: Python 3.15 is now tested on GitLab. Python 3.10 and 3.11 are removed from the matrices.
 
 ## [0.8.0] - 2026-12-15
 
