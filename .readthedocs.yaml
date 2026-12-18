@@ -20,7 +20,9 @@ build:
       - echo "Preparing environment"
     install:
       - echo "Installing dependencies"
-      - python -m pip install uv
+      - asdf plugin add uv
+      - asdf install uv latest
+      - asdf global uv latest
     build:
       html:
         - echo "Building HTML"

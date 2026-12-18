@@ -39,6 +39,7 @@ GRIDR Classical workflow is :
 * Follow [Conventional commits](https://www.conventionalcommits.org/) specifications for commit messages
 * Beware that quality pre-commit tools are installed in continuous integration with classical quality code tools (see [Developer manual](./docs/source/developer_guide)).
 * Launch the [tests](./docs/source/developer_guide) on your modifications (or don't forget to add ones).
+* If you change a dependency, run `make lock` and commit `uv.lock` together with `pyproject.toml` (see [Developer manual](./docs/source/developer_guide)).
 * When finished, change your Merge Request name (erase "WIP:" in title ) and ask `@gridr` to review the code (see below Merge request acceptation process)
 
 
