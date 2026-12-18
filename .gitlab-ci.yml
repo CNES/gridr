@@ -127,6 +127,22 @@ variables:
     # Declaration des arguments de la ligne de commande de PIP
     PIP_ARG_MAIN: "--cert ${PIP_CERT} --index-url ${PIP_INDEX_URL} "
 
+    # Variables pour uv (venv, build et tests, voir le Makefile)
+    #---------------------------
+    # uv n'utilise que les Python des images et ne telecharge jamais de Python
+    UV_PYTHON_DOWNLOADS: "never"
+    # Certificats du systeme pour acceder a Artifactory (SSL_CERT_FILE)
+    UV_SYSTEM_CERTS: "true"
+    # Acces a Artifactory : proxy de PyPI declare dans les variables CI/CD du projet
+    # via GRIDR_UV_CONFIG_FILE
+    UV_CONFIG_FILE: ${GRIDR_UV_CONFIG_FILE}
+    UV_INDEX_MIRROR_USERNAME: ${ARTIFACTORY_USER}
+    UV_INDEX_MIRROR_PASSWORD: ${ARTIFACTORY_TOKEN}
+    
+    # Cache hors du workspace pour ne pas finir dans les artefacts "untracked"
+    UV_CACHE_DIR: "/tmp/uv-cache"
+    UV_LINK_MODE: "copy"
+    
 
     # Variable proxy necessaires pour cargo - comment all due to CNES new transparent http proxy
     #HTTP_PROXY: http://${PROXY_USER}:${PROXY_PWD}@${PROXY_SERVER}
@@ -157,6 +173,7 @@ rust_python_init:
     variables:
         SSL_CERT_FILE: '${CNES_CERTIFICATE}' 
         GIT_SSL_CAINFO: '${CNES_CERTIFICATE}'
+        UV_PYTHON: "${TAG_IMAGE_PYTHON_VERSION}"
     before_script:
         # Définition d'un UUID unique 
         - export UUID=$(cat /proc/sys/kernel/random/uuid)
@@ -164,18 +181,7 @@ rust_python_init:
         - echo ${UUID} > uuid.txt
     script:
         # Mise en place du venv
-        #- VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-        #- GRIDR_VENV=${VENV_VERSION_PYTHON} NUMPY_VERSION=${NUMPY_VERSION} make venv
-        - |
-            if [ -z "${NUMPY_VERSION:-}" ]; then
-                echo "NUMPY_VERSION not set, using default venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} make venv
-            else
-                echo "NUMPY_VERSION is set to ${NUMPY_VERSION}, using numpy-specific venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} NUMPY_VERSION=${NUMPY_VERSION} make venv
-            fi
+        - GRIDR_VENV=python_env_${TAG_IMAGE_PYTHON_VERSION} make venv
 
     timeout: 15 minutes
     artifacts:
@@ -202,7 +208,6 @@ python_init:
         - source ${VENV_VERSION_PYTHON}/bin/activate
         # Mise a jour pip
         - pip install --upgrade pip ${PIP_ARG_MAIN} --no-cache-dir
-        - pip install -r requirements_dev.txt ${PIP_ARG_MAIN} --no-cache-dir
         - pip install twine ${PIP_ARG_MAIN} --no-cache-dir
         - deactivate
     timeout: 15 minutes
@@ -229,6 +234,7 @@ pytest:
     variables:
         SSL_CERT_FILE: '${CNES_CERTIFICATE}' 
         GIT_SSL_CAINFO: '${CNES_CERTIFICATE}'
+        UV_PYTHON: "${TAG_IMAGE_PYTHON_VERSION}"
     before_script:
         # Ajout des certificats CNES pour permettre au runner de cloner le dépôt Gitlab.
         #- cat ${CNES_CERTIFICATE} > /usr/local/share/ca-certificates/my-cert.crt
@@ -237,18 +243,7 @@ pytest:
         - echo "before"
     script:
         # Mise en place du venv
-        #- VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-        #- GRIDR_VENV=${VENV_VERSION_PYTHON} NUMPY_VERSION=${NUMPY_VERSION} make test-python
-        - |
-            if [ -z "${NUMPY_VERSION:-}" ]; then
-                echo "NUMPY_VERSION not set, using default venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} COVERAGE_REPORT_TAG="_${CI_NODE_INDEX}" make test-python
-            else
-                echo "NUMPY_VERSION is set to ${NUMPY_VERSION}, using numpy-specific venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} COVERAGE_REPORT_TAG="_${CI_NODE_INDEX}" NUMPY_VERSION=${NUMPY_VERSION} make test-python
-            fi
+        - GRIDR_VENV=python_env_${TAG_IMAGE_PYTHON_VERSION} COVERAGE_REPORT_TAG="_${CI_NODE_INDEX}" make test-python
         - |
             if [ "$TAG_IMAGE_PYTHON_VERSION" = "$PYTEST_COVERAGE_PYTHON_VERSION" ]; then
               mv report_${CI_NODE_INDEX}.xml report.xml
@@ -257,6 +252,7 @@ pytest:
               rm -f report_${CI_NODE_INDEX}.xml
               rm -f .coverage-reports/coverage_${CI_NODE_INDEX}.xml
             fi
+   
     artifacts:
         untracked: true
         expire_in: 1 day
@@ -280,12 +276,10 @@ pylint_analysis:
     image: ${ARTIFACTORY_RUST_PYTHON_IMAGE_URL}/rust_python:rust-${TAG_IMAGE_RUST_VERSION}_python-${TAG_IMAGE_PYTHON_VERSION}_${TAG_IMAGE_OS}
     needs: 
         - rust_python_init
+    variables:
+        UV_PYTHON: "${TAG_IMAGE_PYTHON_VERSION}"
     script:
-        # For now manual set TAG_VERSION_PYTHON
-        #- TAG_VERSION_PYTHON="3_12"
-        # Mise en place du venv
-        - VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-        - GRIDR_VENV=${VENV_VERSION_PYTHON} make pylint
+        - GRIDR_VENV=python_env_${TAG_IMAGE_PYTHON_VERSION} make pylint
     artifacts:
         # Optimiser l'archivage au strict minimum pour gagner de l'espace et du transferts de bande passante
         paths:
@@ -352,6 +346,7 @@ package-build:
     variables:
         SSL_CERT_FILE: '${CNES_CERTIFICATE}' 
         GIT_SSL_CAINFO: '${CNES_CERTIFICATE}'
+        UV_PYTHON: "${TAG_IMAGE_PYTHON_VERSION}"
     before_script:
         # Ajout des certificats CNES pour permettre au runner de cloner le dépôt Gitlab.
         #- cat ${CNES_CERTIFICATE} > /usr/local/share/ca-certificates/my-cert.crt
@@ -366,21 +361,7 @@ package-build:
         #- apt-get update && apt-get install -y python3.11 libpython3.11-dev python3.11-venv python3-pip
         - echo "before"
     script:
-        # For now manual set TAG_VERSION_PYTHON
-        #- TAG_VERSION_PYTHON="3_11"
-        # Mise en place du venv
-        #- VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-        #- GRIDR_VENV=${VENV_VERSION_PYTHON} NUMPY_VERSION=${NUMPY_VERSION} make build
-        - |
-            if [ -z "${NUMPY_VERSION:-}" ]; then
-                echo "NUMPY_VERSION not set, using default venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} BUILD_DIST_OUTDIR=dist_${CI_NODE_INDEX} make build
-            else
-                echo "NUMPY_VERSION is set to ${NUMPY_VERSION}, using numpy-specific venv"
-                VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_VERSION}_numpy${NUMPY_VERSION}
-                GRIDR_VENV=${VENV_VERSION_PYTHON} BUILD_DIST_OUTDIR=dist_${CI_NODE_INDEX} NUMPY_VERSION=${NUMPY_VERSION} make build
-            fi
+        - GRIDR_VENV=python_env_${TAG_IMAGE_PYTHON_VERSION} BUILD_DIST_OUTDIR=dist_${CI_NODE_INDEX} make build
         - mkdir -p dist && mv dist_${CI_NODE_INDEX}_fixed/* dist/
     artifacts:
         untracked: true
@@ -498,19 +479,9 @@ build_doc:
         - rust_python_init
     variables:
         SSL_CERT_FILE: '${CNES_CERTIFICATE}'
-    #before_script:
-        # Ajout des certificats CNES pour permettre au runner de cloner le dépôt Gitlab.
-        #- cat ${CNES_CERTIFICATE} > /usr/local/share/ca-certificates/my-cert.crt
-        # Mise à jour des certificats
-        #- update-ca-certificates
-        # Installation dependances de build
-        #- apt-get update && apt-get install -y build-essential procps curl file git
-        #FOR NOW THE CI ONLY WORKS WITH DEBIAN 12 PACKAGED PYTHON      
-        #- apt-get update && apt-get install -y python3.11 libpython3.11-dev python3.11-venv python3-pip
+        UV_PYTHON: "${TAG_IMAGE_PYTHON_DEFAULT_VERSION}"
     script:
-        # Mise en place du venv
-        - VENV_VERSION_PYTHON=python_env_${TAG_IMAGE_PYTHON_DEFAULT_VERSION}
-        - GRIDR_VENV=${VENV_VERSION_PYTHON} make build-sphinx-doc
+        - GRIDR_VENV=python_env_${TAG_IMAGE_PYTHON_DEFAULT_VERSION} make build-sphinx-doc
     artifacts:
         untracked: true
         expire_in: 1 day
