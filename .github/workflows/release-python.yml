@@ -30,12 +30,16 @@ jobs:
   # ---------------------------------------------------------------------
   # Sanity check: for a tag push, the tag must match pyproject.toml's
   # version, so nobody ever publishes a wheel under the wrong number.
+  # uv.lock must also be up to date: it stores the project version.
   # ---------------------------------------------------------------------
   check-version:
     if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.3.2
+      - name: Check that uv.lock is up to date
+        run: make lock-check
       - name: Compare tag vs pyproject.toml version
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
@@ -145,11 +149,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: astral-sh/setup-uv@v10.3.2
         with:
           python-version: '3.12'
-      - run: python -m pip install build
-      - run: python -m build --sdist --outdir dist/
+      - run: make build-sdist
       - uses: actions/upload-artifact@v6
         with:
           name: sdist
